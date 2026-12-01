@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	upd "github.com/StarkDroid/Bento-Terminal/internal/update"
 )
@@ -24,7 +25,7 @@ func TestUpdateBadgeOnlyWhenAvailable(t *testing.T) {
 
 	m.updateDone = true
 	view = stripANSI(m.View())
-	if !strings.Contains(view, "restart Bento") || strings.Contains(view, "· u") {
+	if !strings.Contains(view, "restart Bento · u") || strings.Contains(view, "update v") {
 		t.Fatalf("post-update badge is wrong\n%s", view)
 	}
 }
@@ -159,7 +160,7 @@ func TestStartUpdateRunsInTerminal(t *testing.T) {
 	}
 }
 
-func TestUpdateDoneShowsRestart(t *testing.T) {
+func TestUpdateDoneVerifiesAndOffersRestart(t *testing.T) {
 	m := aboutModel(t)
 	m.settingsOpen = false
 	m.updateRelease = upd.Release{Version: "9.9.10"}
@@ -167,16 +168,106 @@ func TestUpdateDoneShowsRestart(t *testing.T) {
 	m.runTarget = targetTerminal
 	m.updateRunning = true
 
-	next, _ := m.Update(runDoneMsg{id: 7})
+	next, cmd := m.Update(runDoneMsg{id: 7})
 	m = next.(Model)
-	if m.updateRunning || !m.updateDone {
-		t.Fatalf("update state: running=%v done=%v", m.updateRunning, m.updateDone)
+	if m.updateRunning || !m.updateVerifying {
+		t.Fatalf("update state: running=%v verifying=%v", m.updateRunning, m.updateVerifying)
+	}
+	if cmd == nil {
+		t.Fatal("the update should check the installed version")
+	}
+
+	next, _ = m.Update(binaryVersionMsg{version: "9.9.10"})
+	m = next.(Model)
+	if !m.updateDone || !m.restartOpen {
+		t.Fatalf("verified update: done=%v restart=%v", m.updateDone, m.restartOpen)
 	}
 	if got := strings.Join(m.termLines, "\n"); !strings.Contains(got, "Restart Bento") {
 		t.Fatalf("terminal does not tell the user to restart\n%s", got)
 	}
+	if view := stripANSI(m.View()); !strings.Contains(view, "restart now") {
+		t.Fatalf("restart dialog missing\n%s", view)
+	}
+
+	next, _ = m.Update(keyMsg("esc"))
+	m = next.(Model)
+	if m.restartOpen {
+		t.Fatal("esc should close the restart dialog")
+	}
 	if view := stripANSI(m.View()); !strings.Contains(view, "restart Bento") {
 		t.Fatalf("status badge missing the restart prompt\n%s", view)
+	}
+}
+
+func TestUpdateVerificationRejectsStaleBinary(t *testing.T) {
+	m := aboutModel(t)
+	m.settingsOpen = false
+	m.updateRelease = upd.Release{Version: "9.9.10"}
+	m.updateVerifying = true
+
+	next, _ := m.Update(binaryVersionMsg{version: "9.9.9"})
+	m = next.(Model)
+	if m.updateDone || m.restartOpen {
+		t.Fatalf("a stale binary should not be treated as updated: done=%v restart=%v", m.updateDone, m.restartOpen)
+	}
+	if got := strings.Join(m.termLines, "\n"); !strings.Contains(got, "still reports v9.9.9") {
+		t.Fatalf("terminal should explain the stale binary\n%s", got)
+	}
+}
+
+func TestRestartDialogFitsWindow(t *testing.T) {
+	m := aboutModel(t)
+	m.updateRelease = upd.Release{Version: "9.9.10"}
+	m.updateDone = true
+	m.restartOpen = true
+	m.width, m.height = 120, 32
+	view := m.View()
+	if w, h := lipgloss.Width(view), lipgloss.Height(view); w != 120 || h != 32 {
+		t.Fatalf("restart dialog rendered %dx%d", w, h)
+	}
+	plain := stripANSI(view)
+	for _, want := range []string{"Restart", "9.9.10", "restart now", "later"} {
+		if !strings.Contains(plain, want) {
+			t.Fatalf("restart dialog missing %q\n%s", want, plain)
+		}
+	}
+}
+
+func TestRestartDialogConfirms(t *testing.T) {
+	m := aboutModel(t)
+	m.restartOpen = true
+	next, cmd := m.Update(keyMsg("enter"))
+	m = next.(Model)
+	if !m.RestartRequested() {
+		t.Fatal("enter should request a restart")
+	}
+	if cmd == nil {
+		t.Fatal("restart should quit the TUI")
+	}
+	if m.restartOpen {
+		t.Fatal("the dialog should close on restart")
+	}
+}
+
+func TestRestartDialogLaterKeepsRunning(t *testing.T) {
+	m := aboutModel(t)
+	m.restartOpen = true
+	next, _ := m.Update(keyMsg("esc"))
+	m = next.(Model)
+	if m.RestartRequested() || m.restartOpen {
+		t.Fatalf("esc should only close the dialog: requested=%v open=%v", m.RestartRequested(), m.restartOpen)
+	}
+}
+
+func TestUpdateDoneShortcutReopensRestart(t *testing.T) {
+	m := aboutModel(t)
+	m.settingsOpen = false
+	m.updateRelease = upd.Release{Version: "9.9.10"}
+	m.updateDone = true
+	next, _ := m.Update(keyMsg("u"))
+	m = next.(Model)
+	if !m.restartOpen {
+		t.Fatal("u should open the restart dialog after an update")
 	}
 }
 

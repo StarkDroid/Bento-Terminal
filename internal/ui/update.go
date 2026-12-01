@@ -10,6 +10,7 @@ import (
 	"github.com/StarkDroid/Bento-Terminal/internal/build"
 	"github.com/StarkDroid/Bento-Terminal/internal/git"
 	"github.com/StarkDroid/Bento-Terminal/internal/syntax"
+	upd "github.com/StarkDroid/Bento-Terminal/internal/update"
 )
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -25,6 +26,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.onMouse(msg)
 	case updateCheckedMsg:
 		return m.onUpdateChecked(msg)
+	case binaryVersionMsg:
+		return m.onBinaryVersion(msg)
 	case spinner.TickMsg:
 		var cmd tea.Cmd
 		m.spinner, cmd = m.spinner.Update(msg)
@@ -97,6 +100,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.updateOpen {
 		return m.onUpdateKey(msg)
+	}
+	if m.restartOpen {
+		return m.onRestartKey(msg)
 	}
 	if m.newFileOpen {
 		return m.onNewFileKey(msg)
@@ -176,6 +182,9 @@ func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 func (m Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	if m.updateOpen {
 		return m.onUpdateMouse(msg)
+	}
+	if m.restartOpen {
+		return m.onRestartMouse(msg)
 	}
 	if m.settingsOpen {
 		return m.settingsClick(msg)
@@ -807,11 +816,16 @@ func (m Model) onDone(msg runDoneMsg) (tea.Model, tea.Cmd) {
 	}
 	if m.runTarget == targetTerminal && m.updateRunning {
 		m.updateRunning = false
-		if msg.err == nil {
-			m.updateDone = true
-			m = m.appendTerm("✓ Bento updated. Restart Bento to use the new version.")
-		} else {
+		switch {
+		case m.cancelRequested:
+			m = m.appendTerm("✗ Update cancelled.")
+		case msg.err != nil:
 			m = m.appendTerm("✗ Update failed. Run the command manually in the terminal.")
+		default:
+			// The command exited zero; confirm the binary on disk actually
+			// changed before offering a restart.
+			m.updateVerifying = true
+			return m, checkBinaryVersionCmd(upd.LaunchPath())
 		}
 	}
 	if m.runTarget == targetAI {

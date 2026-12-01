@@ -260,8 +260,11 @@ func (m Model) globalActions() []action {
 		{actQuit, m.keys.Quit, "quit Bento terminal"},
 	}
 	list = append(list, paneJumpActions()...)
-	if m.updateAvailable() {
+	switch {
+	case m.updateAvailable():
 		list = append(list, action{actUpdate, m.keys.Update, "update Bento"})
+	case m.updateDone:
+		list = append(list, action{actUpdate, m.keys.Update, "restart Bento"})
 	}
 	return list
 }
@@ -301,6 +304,10 @@ func (m Model) runAction(id actionID) (tea.Model, tea.Cmd) {
 	case actSettings:
 		return m.openSettings(), nil
 	case actUpdate:
+		if m.updateDone {
+			m.restartOpen = true
+			return m, nil
+		}
 		return m.startUpdate()
 	case actNewTerm:
 		return m.newTerminalTab()

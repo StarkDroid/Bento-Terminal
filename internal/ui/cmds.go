@@ -9,6 +9,7 @@ import (
 	"github.com/StarkDroid/Bento-Terminal/internal/build"
 	"github.com/StarkDroid/Bento-Terminal/internal/files"
 	"github.com/StarkDroid/Bento-Terminal/internal/git"
+	upd "github.com/StarkDroid/Bento-Terminal/internal/update"
 )
 
 type treeLoadedMsg struct {
@@ -24,6 +25,13 @@ type diffLoadedMsg struct {
 	path string
 	body string
 	err  error
+}
+
+// binaryVersionMsg is the version reported by the binary on disk after an
+// update command finishes.
+type binaryVersionMsg struct {
+	version string
+	err     error
 }
 
 type buildLoadedMsg struct {
@@ -85,6 +93,15 @@ func loadTreeCmd(root string) tea.Cmd {
 func loadGitCmd(root string) tea.Cmd {
 	return func() tea.Msg {
 		return gitLoadedMsg{snap: git.Load(root)}
+	}
+}
+
+// checkBinaryVersionCmd runs the binary that a restart would execute, so the
+// UI can tell an actual update from a package manager that did nothing.
+func checkBinaryVersionCmd(path string) tea.Cmd {
+	return func() tea.Msg {
+		version, err := upd.InstalledVersion(path)
+		return binaryVersionMsg{version: version, err: err}
 	}
 }
 

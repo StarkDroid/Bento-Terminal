@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -162,6 +163,42 @@ func checkAt(ctx context.Context, client *http.Client, url, current string) (Rel
 	return Release{Version: version, URL: body.HTMLURL, Notes: body.Body}, Newer(current, version), nil
 }
 
+// LaunchPath is the path a restart should execute. It resolves the invoked
+// name through PATH, so a package-manager symlink picks up the new build
+// instead of the old Cellar or versioned directory the process started from.
+func LaunchPath() string {
+	arg := os.Args[0]
+	if arg != "" {
+		if path, err := exec.LookPath(arg); err == nil {
+			return path
+		}
+		if filepath.IsAbs(arg) {
+			return arg
+		}
+	}
+	if exe, err := os.Executable(); err == nil {
+		return exe
+	}
+	return arg
+}
+
+// InstalledVersion runs path --version and returns its first line. Release
+// builds print the bare version, so a package manager update can be verified
+// before the UI offers a restart.
+func InstalledVersion(path string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(ctx, path, "--version").Output()
+	if err != nil {
+		return "", err
+	}
+	line := strings.TrimSpace(string(out))
+	if i := strings.IndexByte(line, '\n'); i >= 0 {
+		line = strings.TrimSpace(line[:i])
+	}
+	return Normalize(line), nil
+}
+
 // ForExecutable picks the update command from the install path. Package
 // managers win over the generic install script because they own the binary.
 func ForExecutable(exe string) Method {
@@ -174,9 +211,9 @@ func ForExecutable(exe string) Method {
 
 	switch {
 	case strings.Contains(joined, "/cellar/bento/") || strings.Contains(joined, "homebrew"):
-		return Method{Name: "Homebrew", Command: "brew upgrade StarkDroid/tap/bento"}
+		return Method{Name: "Homebrew", Command: "brew update && brew upgrade StarkDroid/tap/bento"}
 	case strings.Contains(joined, "/scoop/apps/bento/") || (strings.Contains(joined, "scoop") && strings.Contains(joined, "bento")):
-		return Method{Name: "Scoop", Command: "scoop update bento"}
+		return Method{Name: "Scoop", Command: "scoop update && scoop update bento"}
 	case strings.Contains(joined, "chocolatey"):
 		return Method{Name: "Chocolatey", Command: "choco upgrade bento-terminal -y"}
 	case strings.Contains(joined, "node_modules") && strings.Contains(joined, "bento-terminal"):

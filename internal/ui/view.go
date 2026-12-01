@@ -21,6 +21,9 @@ func (m Model) View() string {
 	if m.updateOpen {
 		return m.updateView()
 	}
+	if m.restartOpen {
+		return m.restartView()
+	}
 	if m.newFileOpen {
 		return m.newFileView()
 	}
@@ -195,15 +198,52 @@ func (m Model) homeBody(width, height int) string {
 		systems = strings.Join(m.systems, " · ")
 	}
 	hint := "Select a file to preview it."
-	lines := []string{
-		lipgloss.NewStyle().Foreground(colorSand).Background(colorPanel).Bold(true).Render(truncateCells(name, width)),
-		lipgloss.NewStyle().Foreground(colorLagoonBright).Background(colorPanel).Render(truncateCells(branch, width)),
-		lipgloss.NewStyle().Foreground(colorPalm).Background(colorPanel).Render(truncateCells(systems, width)),
-		lipgloss.NewStyle().Background(colorPanel).Width(1).Render(""),
-		lipgloss.NewStyle().Foreground(colorSandDim).Background(colorPanel).Render(truncateCells(hint, width)),
+
+	contentW := 0
+	for _, line := range []string{name, branch, systems, hint} {
+		if w := lipgloss.Width(line); w > contentW {
+			contentW = w
+		}
 	}
-	block := lipgloss.JoinVertical(lipgloss.Center, lines...)
-	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, block,
+	boxW := contentW + 4
+	if boxW < 24 {
+		boxW = 24
+	}
+	if boxW > width {
+		boxW = width
+	}
+	innerW := boxW - 2
+	if innerW < 6 {
+		// Too narrow for the box; keep the information readable with a solid
+		// background instead of a clipped border.
+		rows := []string{name, branch, systems, "", hint}
+		for i, line := range rows {
+			rows[i] = lipgloss.NewStyle().
+				Width(width).
+				Foreground(colorSandDim).
+				Background(colorPanel).
+				Render(truncateCells(line, width))
+		}
+		return fitBlock(strings.Join(rows, "\n"), width, height)
+	}
+
+	row := func(text string, fg lipgloss.TerminalColor, bold bool) string {
+		st := lipgloss.NewStyle().Foreground(fg).Background(colorPanel).Width(innerW)
+		if bold {
+			st = st.Bold(true)
+		}
+		return st.Render(" " + truncateCells(text, innerW-2))
+	}
+	rows := []string{
+		row(name, colorSand, true),
+		row(branch, colorLagoonBright, false),
+		row(systems, colorPalm, false),
+		row("", colorSand, false),
+		row(hint, colorSandDim, false),
+	}
+	boxH := clamp(len(rows)+3, 5, height)
+	box := renderPanel(paintTitle(" Project ", innerW, false), strings.Join(rows, "\n"), boxW, boxH, false)
+	placed := lipgloss.Place(width, height, lipgloss.Center, lipgloss.Center, box,
 		lipgloss.WithWhitespaceChars(" "),
 		lipgloss.WithWhitespaceBackground(colorPanel),
 	)
