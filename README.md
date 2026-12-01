@@ -68,8 +68,46 @@ Bento checks the public GitHub releases API on startup. If a newer release
 exists, it shows an update prompt. Choose **Later** to keep a `u` badge in the
 status bar; press `u` to run the update command for your install method
 (Homebrew, Scoop, Chocolatey, npm, Go, or the installer). The About overlay
-(`,`) shows the current version and the update command. Set
-`BENTO_NO_UPDATE_CHECK=1` to skip the check.
+(`,`) shows the current version and the update command. When the command
+finishes, Bento checks the version on disk and asks before restarting itself.
+If the binary still reports the old version, the terminal shows the command to
+run by hand. Set `BENTO_NO_UPDATE_CHECK=1` to skip the check.
+
+Or update with the package manager you installed with:
+
+```sh
+brew upgrade bento                              # macOS, Homebrew on Linux
+scoop update bento                              # Windows, Scoop
+choco upgrade bento-terminal                    # Windows, Chocolatey
+npm install -g bento-terminal@latest            # npm
+go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest
+```
+
+## Uninstall
+
+Use the package manager that installed Bento:
+
+```sh
+brew uninstall bento          # macOS, Homebrew on Linux
+scoop uninstall bento         # Windows, Scoop
+choco uninstall bento-terminal
+npm uninstall -g bento-terminal
+```
+
+For the other routes, remove the binary:
+
+```sh
+rm "$(go env GOPATH)/bin/bento"   # go install
+rm ~/.local/bin/bento             # install.sh on macOS and Linux
+```
+
+On Windows, delete `%LOCALAPPDATA%\bento` and remove that folder from your user
+PATH. If `install.sh` ran with `--with-zsh`, delete the `# >>> bento >>>` block
+from `~/.zshrc`.
+
+Recent projects and per-project positions live in
+`~/Library/Application Support/bento` on macOS, `~/.config/bento` on Linux, and
+`%APPDATA%\bento` on Windows. Delete that folder to start clean.
 
 ## What it does
 

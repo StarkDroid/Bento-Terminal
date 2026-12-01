@@ -150,21 +150,15 @@ go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest</pre>
 					Linux releases also attach <code>.deb</code> and <code>.rpm</code>
 					packages. npm is live. WinGet is not on the 0.10.0 release yet; it has an
 					open 0.7.0 PR. Chocolatey is live on 0.7.0; the 0.9.0 package is in
-					moderation and 0.10.0 has not been submitted yet. On Windows, use the
-					PowerShell installer below, Scoop, or Chocolatey.
-				</p>
-
-				<p class="muted">
-					Bento checks the public GitHub releases API on startup. A newer release shows an
-					update prompt and a <code>u</code> badge in the status bar. Press <code>u</code> to
-					run the update command for your install method, or open About with <code>,</code> to
-					see the current version. Set <code>BENTO_NO_UPDATE_CHECK=1</code> to skip the check.
+					moderation and 0.10.0 has not been submitted yet. On Windows, Scoop is the
+					quickest package-manager route; Chocolatey is on 0.7.0 until it clears.
 				</p>
 
 				<h3>Direct download</h3>
 				<p>
-					macOS and Linux: the installer puts the binary in <code>~/.local/bin</code>. Add
-					<code>--with-zsh</code> to put that folder on PATH.
+					If you would rather not use a package manager, the installers download the same
+					release binary. macOS and Linux: the installer puts the binary in
+					<code>~/.local/bin</code>. Add <code>--with-zsh</code> to put that folder on PATH.
 				</p>
 				<CopyCommand command={install} event="copy-install-sh" />
 
@@ -198,6 +192,49 @@ go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest</pre>
 						<code>BENTO_REPO_URL</code> changes the clone URL the source build uses.
 					</li>
 				</ul>
+
+				<h3>Update</h3>
+				<p>
+					Use the package manager you installed with. Bento also checks the public GitHub
+					releases API on startup: a newer release shows a prompt, and choosing Later keeps a
+					<code>u</code> badge in the status bar. Press <code>u</code> to run the update command
+					for your install method, or open About with <code>,</code> to see the current version.
+					When the command finishes, Bento checks the version on disk and asks before restarting
+					itself; if the binary still reports the old version, the terminal shows the command to
+					run by hand. Set <code>BENTO_NO_UPDATE_CHECK=1</code> to skip the check.
+				</p>
+				<pre>brew upgrade bento                              # macOS, Homebrew on Linux
+scoop update bento                              # Windows, Scoop
+choco upgrade bento-terminal                    # Windows, Chocolatey
+npm install -g bento-terminal@latest            # npm
+go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest
+# installer: rerun install.sh or install.ps1, or press u inside Bento</pre>
+
+				<h3>Uninstall</h3>
+				<p>
+					Remove the binary with the package manager that installed it. For the installer route,
+					the binary and the PATH edits are removed separately.
+				</p>
+				<pre>brew uninstall bento                            # macOS, Homebrew on Linux
+brew untap StarkDroid/tap                       # optional, if the tap is unused
+scoop uninstall bento                           # Windows, Scoop
+choco uninstall bento-terminal                  # Windows, Chocolatey
+npm uninstall -g bento-terminal                 # npm
+rm "$(go env GOPATH)/bin/bento"                 # Go, macOS and Linux</pre>
+				<p>
+					Installer: delete <code>~/.local/bin/bento</code> on macOS and Linux, or
+					<code>%LOCALAPPDATA%\bento</code> on Windows. If you installed with
+					<code>--with-zsh</code>, remove the block between
+					<code># &gt;&gt;&gt; bento &gt;&gt;&gt;</code> and
+					<code># &lt;&lt;&lt; bento &lt;&lt;&lt;</code> from <code>~/.zshrc</code>. On Windows,
+					also remove the <code>bento</code> folder from your user PATH.
+				</p>
+				<p class="muted">
+					Optional: recent projects and per-project positions live in
+					<code>~/Library/Application Support/bento</code> on macOS,
+					<code>~/.config/bento</code> on Linux, and <code>%APPDATA%\bento</code> on Windows.
+					Delete that folder to start clean.
+				</p>
 
 				<h3>Develop</h3>
 				<p>macOS and Linux:</p>

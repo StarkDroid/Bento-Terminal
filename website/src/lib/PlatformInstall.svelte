@@ -4,10 +4,9 @@
 	import CopyCommand from '$lib/CopyCommand.svelte';
 	import { trackEvent } from '$lib/analytics';
 
-	const installSh =
-		'curl -fsSL https://raw.githubusercontent.com/StarkDroid/Bento-Terminal/main/scripts/install.sh | sh';
-	const installPs1 =
-		'irm https://raw.githubusercontent.com/StarkDroid/Bento-Terminal/main/scripts/install.ps1 | iex';
+	const installBrew = 'brew install StarkDroid/tap/bento';
+	const installScoop =
+		'scoop bucket add starkdroid https://github.com/StarkDroid/scoop-bucket\nscoop install bento';
 	const installGo =
 		'go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest';
 
@@ -16,7 +15,7 @@
 			id: 'macos',
 			label: 'macOS',
 			prompt: '$',
-			command: 'brew install StarkDroid/tap/bento',
+			command: installBrew,
 			event: 'copy-hero-macos',
 			note: 'macOS · Homebrew'
 		},
@@ -24,17 +23,17 @@
 			id: 'linux',
 			label: 'Linux',
 			prompt: '$',
-			command: installSh,
+			command: installBrew,
 			event: 'copy-hero-linux',
-			note: 'Linux · installer'
+			note: 'Linux · Homebrew on Linux'
 		},
 		{
 			id: 'windows',
 			label: 'Windows',
 			prompt: 'PS>',
-			command: installPs1,
+			command: installScoop,
 			event: 'copy-hero-windows',
-			note: 'Windows PowerShell'
+			note: 'Windows · Scoop'
 		},
 		{
 			id: 'npm',
