@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/hinshun/vt10x"
 
 	"github.com/StarkDroid/Bento-Terminal/internal/git"
@@ -367,5 +368,20 @@ func TestWheelDirectionInFilesAndHistory(t *testing.T) {
 	m = next.(Model)
 	if m.commitCursor != 0 {
 		t.Fatalf("wheel down over history should move up, cursor=%d", m.commitCursor)
+	}
+}
+
+func TestHomeBodyDrawsAProjectBox(t *testing.T) {
+	m, _ := previewSample(t)
+	m = m.closePreview()
+	m.width, m.height = 120, 32
+	plain := stripANSI(m.View())
+	for _, want := range []string{"Project", "⎇", "Select a file to preview it.", "╭", "╰"} {
+		if !strings.Contains(plain, want) {
+			t.Fatalf("home view missing %q\n%s", want, plain)
+		}
+	}
+	if w, h := lipgloss.Width(m.View()), lipgloss.Height(m.View()); w != 120 || h != 32 {
+		t.Fatalf("home view rendered %dx%d", w, h)
 	}
 }

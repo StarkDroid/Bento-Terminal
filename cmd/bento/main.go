@@ -112,6 +112,9 @@ func run(args []string) error {
 	final, err := p.Run()
 	if model, ok := final.(ui.Model); ok {
 		model.SaveState()
+		if err == nil && model.RestartRequested() {
+			return restartSelf()
+		}
 	}
 	return err
 }

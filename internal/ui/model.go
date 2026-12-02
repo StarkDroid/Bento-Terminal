@@ -101,8 +101,11 @@ type Model struct {
 	updateOpen      bool
 	updateDismissed bool
 	updateRunning   bool
+	updateVerifying bool
 	updateDone      bool
 	updateMethod    upd.Method
+	restartOpen     bool
+	restartPending  bool
 
 	keys    keyMap
 	spinner spinner.Model
