@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"fmt"
+	"runtime"
+
 	"github.com/charmbracelet/bubbles/key"
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -236,17 +239,29 @@ func (m Model) aiActions() []action {
 }
 
 // paneJumpActions are the number keys that focus a pane directly. Bare
-// numbers work in panes without a text input; alt+number works everywhere,
-// including while an agent owns the AI panel.
+// numbers work in panes without a text input; the ctrl+x chord and, where the
+// terminal sends it, alt+number work everywhere, including while an agent owns
+// the AI panel.
 func paneJumpActions() []action {
 	return []action{
-		{actPaneMain, key.NewBinding(key.WithKeys("1", "alt+1"), key.WithHelp("1 alt+1", "main pane")), "focus the Main pane"},
-		{actPaneAI, key.NewBinding(key.WithKeys("2", "alt+2"), key.WithHelp("2 alt+2", "AI pane")), "focus the AI pane"},
-		{actPaneFiles, key.NewBinding(key.WithKeys("3", "alt+3"), key.WithHelp("3 alt+3", "files pane")), "focus the Files pane"},
-		{actPaneHistory, key.NewBinding(key.WithKeys("4", "alt+4"), key.WithHelp("4 alt+4", "history pane")), "focus the History pane"},
-		{actPaneBuild, key.NewBinding(key.WithKeys("5", "alt+5"), key.WithHelp("5 alt+5", "build pane")), "focus the Build pane"},
-		{actPaneTerminal, key.NewBinding(key.WithKeys("6", "alt+6"), key.WithHelp("6 alt+6", "terminal pane")), "focus the Terminal pane"},
+		{actPaneMain, key.NewBinding(key.WithKeys("1", "alt+1"), key.WithHelp(paneJumpHelp(1), "main pane")), "focus the Main pane"},
+		{actPaneAI, key.NewBinding(key.WithKeys("2", "alt+2"), key.WithHelp(paneJumpHelp(2), "AI pane")), "focus the AI pane"},
+		{actPaneFiles, key.NewBinding(key.WithKeys("3", "alt+3"), key.WithHelp(paneJumpHelp(3), "files pane")), "focus the Files pane"},
+		{actPaneHistory, key.NewBinding(key.WithKeys("4", "alt+4"), key.WithHelp(paneJumpHelp(4), "history pane")), "focus the History pane"},
+		{actPaneBuild, key.NewBinding(key.WithKeys("5", "alt+5"), key.WithHelp(paneJumpHelp(5), "build pane")), "focus the Build pane"},
+		{actPaneTerminal, key.NewBinding(key.WithKeys("6", "alt+6"), key.WithHelp(paneJumpHelp(6), "terminal pane")), "focus the Terminal pane"},
 	}
+}
+
+// paneJumpHelp is the key label for a pane shortcut. The bare number works in
+// panes without a text input, and the chord works everywhere. macOS terminals
+// do not send Option+digit as a meta key by default (it types ¡™£¢∞§), so the
+// chord is what is advertised there.
+func paneJumpHelp(n int) string {
+	if runtime.GOOS == "darwin" {
+		return fmt.Sprintf("%d ctrl+x %d", n, n)
+	}
+	return fmt.Sprintf("%d alt+%d", n, n)
 }
 
 func (m Model) globalActions() []action {

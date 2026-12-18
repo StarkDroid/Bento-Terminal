@@ -162,14 +162,28 @@ func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.recentOpen {
 		return m.onRecentKey(msg)
 	}
-	// Alt+number jumps panes even while a text input owns the keyboard.
+	// The ctrl+x chord jumps panes from anywhere, even while a text input or
+	// an agent owns the keyboard. Alt+number stays as an alias.
 	if !m.paletteOpen && !m.settingsOpen {
+		if m.panePending {
+			m.panePending = false
+			if a, ok := paneDigit(msg); ok {
+				return m.runAction(a.id)
+			}
+			if msg.Type == tea.KeyEsc {
+				return m, nil
+			}
+		}
+		if msg.Type == tea.KeyCtrlX {
+			m.panePending = true
+			return m, nil
+		}
 		if a, ok := altPaneJump(msg); ok {
 			return m.runAction(a.id)
 		}
 	}
 	// A running agent owns its panel's keys, but Bento keeps the keys that
-	// leave the panel: tab, shift+tab, and ctrl+a.
+	// leave the panel: tab, shift+tab, ctrl+z, and ctrl+a.
 	if m.aiSession != nil && m.focus == PaneAI && !m.paletteOpen && !m.settingsOpen {
 		if key.Matches(msg, m.keys.Next) {
 			m.focus = m.nextPane(1)
@@ -181,6 +195,9 @@ func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		if key.Matches(msg, m.keys.ToggleAI) {
 			return m.toggleAI()
+		}
+		if key.Matches(msg, m.keys.Zoom) {
+			return m.toggleZoom(), nil
 		}
 		return m.onAISessionKey(msg)
 	}
@@ -253,6 +270,15 @@ func (m Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			m.focus = pane
 			return m.toggleZoom(), nil
 		}
+		// A double click inside a pane body picks the word under the pointer.
+		if double && msg.Y >= lay.bodyTop(pane) {
+			switch {
+			case pane == PaneTerminal:
+				return m.termSelectWord(msg.X, msg.Y, lay), nil
+			case pane == PaneAI && m.aiSession != nil:
+				return m.aiSelectWord(msg.X, msg.Y, lay), nil
+			}
+		}
 	}
 	// A drag in the terminal output selects text; release copies it.
 	if m.termDrag {
@@ -280,7 +306,7 @@ func (m Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 		}
 	case tea.MouseButtonLeft:
 		if pane == PaneAI && m.aiSession != nil {
-			return m.aiClick(msg, lay)
+			return m.aiMouse(msg, lay)
 		}
 		if msg.Action == tea.MouseActionPress {
 			if pane == PaneTerminal && msg.Y >= lay.bodyTop(PaneTerminal) {

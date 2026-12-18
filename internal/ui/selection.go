@@ -2,6 +2,7 @@ package ui
 
 import (
 	"strings"
+	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
 )
@@ -104,6 +105,51 @@ func (m Model) termSelectFinish() Model {
 		m.termNote = "copied"
 	}
 	return m
+}
+
+// termSelectWord selects and copies the word under a double click, so a path
+// or identifier can be picked without dragging every rune.
+func (m Model) termSelectWord(x, y int, lay layout) Model {
+	m.focus = PaneTerminal
+	m = m.reflowPreview(false)
+	pos, ok := m.termPosAt(x, y, lay)
+	if !ok || pos.line < 0 || pos.line >= len(m.termLines) {
+		return m
+	}
+	start, end := wordBounds([]rune(m.termLines[pos.line]), pos.col)
+	m.termSel = termSelection{active: true, start: termPos{line: pos.line, col: start}, end: termPos{line: pos.line, col: end}}
+	m.termDrag = false
+	if text := m.selectedTermText(); text != "" {
+		if err := clipboardWrite(text); err == nil {
+			m.termNote = "copied"
+		}
+	}
+	return m
+}
+
+// wordRune reports whether r belongs to a word, identifier, or path.
+func wordRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || strings.ContainsRune("_-.~/", r)
+}
+
+// wordBounds expands a rune offset to the word around it. A non-word rune
+// selects just itself.
+func wordBounds(line []rune, col int) (int, int) {
+	if len(line) == 0 {
+		return 0, 0
+	}
+	col = clamp(col, 0, len(line)-1)
+	if !wordRune(line[col]) {
+		return col, col + 1
+	}
+	start, end := col, col+1
+	for start > 0 && wordRune(line[start-1]) {
+		start--
+	}
+	for end < len(line) && wordRune(line[end]) {
+		end++
+	}
+	return start, end
 }
 
 // clearTermSelection drops a finished or abandoned selection.

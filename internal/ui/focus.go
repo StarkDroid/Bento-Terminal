@@ -56,9 +56,9 @@ func (m Model) jumpPane(p Pane) (tea.Model, tea.Cmd) {
 	return m.reflowPreview(false), nil
 }
 
-// altPaneJump matches alt+1 … alt+6, the pane jumps that also work while a
-// text input owns the keyboard: the terminal prompt, the editor, or a running
-// agent session.
+// altPaneJump matches alt+1 … alt+6, a second way to jump panes while a text
+// input owns the keyboard. It only arrives where the terminal sends the meta
+// key.
 func altPaneJump(msg tea.KeyMsg) (action, bool) {
 	if !msg.Alt {
 		return action{}, false
@@ -69,4 +69,17 @@ func altPaneJump(msg tea.KeyMsg) (action, bool) {
 		}
 	}
 	return action{}, false
+}
+
+// paneDigit matches the number pressed after the ctrl+x chord.
+func paneDigit(msg tea.KeyMsg) (action, bool) {
+	if msg.Type != tea.KeyRunes || len(msg.Runes) != 1 {
+		return action{}, false
+	}
+	n := int(msg.Runes[0] - '1')
+	list := paneJumpActions()
+	if n < 0 || n >= len(list) {
+		return action{}, false
+	}
+	return list[n], true
 }

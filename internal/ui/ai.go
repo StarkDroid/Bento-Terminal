@@ -327,6 +327,7 @@ func (m Model) onAISessionKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.stopAISession("detached from " + providerName(m.aiSessionID)), nil
 	}
 	if m.aiSession != nil {
+		m = m.clearAISelection()
 		_ = m.aiSession.Write(encodeKey(msg))
 	}
 	return m, nil
@@ -362,6 +363,7 @@ func (m Model) stopAISession(note string) Model {
 	m.aiSessionID = ""
 	m.aiState = stateIdle
 	m.aiRun++
+	m = m.clearAISelection()
 	if note != "" {
 		m.aiNote = note
 	}
@@ -390,7 +392,7 @@ func (m Model) renderAI(width, height int) string {
 	focused := m.focus == PaneAI
 	innerW := width - 2
 	if m.aiSession != nil {
-		body := renderAgentScreen(m.aiSession.Screen(), innerW, height-3, focused)
+		body := renderAgentCells(m.aiSession.Screen(), innerW, height-3, focused, m.aiSelCols)
 		return renderPanel(m.aiTitle(innerW), body, width, height, focused)
 	}
 	bodyH := height - 4
@@ -443,6 +445,7 @@ func (m Model) aiTitle(width int) string {
 	default:
 		right = append(right, pieceText(fmt.Sprintf(" %d ready ", len(m.aiFound)), colorPalm, colorPanel))
 	}
+	right = append(right, paneChip(PaneAI, focused))
 	return joinLeftRight(width, colorPanel, left, right)
 }
 
@@ -545,6 +548,12 @@ func (m Model) aiInstallLines(width, height int) []string {
 // renderAgentScreen turns the emulator's cells into styled rows. Only the
 // emulator's own styles are used, so the agent draws its own interface.
 func renderAgentScreen(emu vt10x.Terminal, width, height int, focused bool) string {
+	return renderAgentCells(emu, width, height, focused, nil)
+}
+
+// renderAgentCells is renderAgentScreen with an optional selection: sel
+// returns the selected column range, inclusive, for a screen row.
+func renderAgentCells(emu vt10x.Terminal, width, height int, focused bool, sel func(int) (int, int, bool)) string {
 	if emu == nil || width < 1 || height < 1 {
 		return ""
 	}
@@ -586,6 +595,11 @@ func renderAgentScreen(emu vt10x.Terminal, width, height int, focused bool) stri
 			style := cellStyleFor(cell)
 			if x == cursorX && y == cursorY {
 				style = cellStyle{fg: colorOcean, bg: colorLagoonBright, bold: true}
+			}
+			if sel != nil {
+				if lo, hi, ok := sel(y); ok && x >= lo && x <= hi {
+					style = cellStyle{fg: colorSand, bg: colorSelect}
+				}
 			}
 			if style != runStyle && run.Len() > 0 {
 				flush()

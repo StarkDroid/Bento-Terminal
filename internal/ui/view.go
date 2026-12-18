@@ -92,6 +92,29 @@ func (m Model) zoomedView(b box) string {
 	return ""
 }
 
+// paneChip is the pane's jump hint, drawn at the right of its title bar.
+func paneChip(p Pane, focused bool) piece {
+	fg := lipgloss.TerminalColor(colorSandDim)
+	if focused {
+		fg = colorLagoonBright
+	}
+	return pieceText(fmt.Sprintf(" %d ", int(p)+1), fg, colorSelectDim)
+}
+
+// titleLine draws a plain pane title with the shortcut chip on the right.
+func titleLine(text string, p Pane, width int, focused bool) string {
+	fg := lipgloss.TerminalColor(colorSandDim)
+	if focused {
+		fg = colorLagoonBright
+	}
+	st := lipgloss.NewStyle().Foreground(fg).Background(colorPanel)
+	if focused {
+		st = st.Bold(true)
+	}
+	left := []piece{{view: st.Render(text), width: lipgloss.Width(text)}}
+	return joinLeftRight(width, colorPanel, left, []piece{paneChip(p, focused)})
+}
+
 func (m Model) renderMain(width, height int) string {
 	focused := m.focus == PaneMain
 	innerW := width - 2
@@ -102,7 +125,7 @@ func (m Model) renderMain(width, height int) string {
 	if bodyH < 0 {
 		bodyH = 0
 	}
-	title := paintTitle(" "+filepath.Base(m.root), innerW, focused)
+	title := titleLine(" "+filepath.Base(m.root), PaneMain, innerW, focused)
 	var body string
 	switch m.previewKind {
 	case previewFile:
@@ -115,10 +138,10 @@ func (m Model) renderMain(width, height int) string {
 			body = windowLines(m.previewLines, m.preview.YOffset, innerW, bodyH)
 		}
 	case previewCommit:
-		title = paintTitle(" ⎇ "+m.previewTitle, innerW, focused)
+		title = titleLine(" ⎇ "+m.previewTitle, PaneMain, innerW, focused)
 		body = windowLines(m.previewLines, m.preview.YOffset, innerW, bodyH)
 	case previewDiff:
-		title = paintTitle(m.diffTitle(), innerW, focused)
+		title = titleLine(m.diffTitle(), PaneMain, innerW, focused)
 		body = windowLines(m.previewLines, m.preview.YOffset, innerW, bodyH)
 	default:
 		body = m.homeBody(innerW, bodyH)
@@ -187,7 +210,7 @@ func (m Model) fileTitle(width int, focused bool) string {
 	if !m.previewEditing {
 		parts = append(parts, m.newFileTab(focused))
 	}
-	return joinPieces(width, colorPanel, parts)
+	return joinLeftRight(width, colorPanel, parts, []piece{paneChip(PaneMain, focused)})
 }
 
 func (m Model) homeBody(width, height int) string {
@@ -308,7 +331,7 @@ func (m Model) renderFiles(width, height int) string {
 		lines = lines[:bodyH]
 	}
 	lines = append(lines, m.footer(PaneFiles, bodyW))
-	return panel("≡ Files", strings.Join(lines, "\n"), width, height, focused)
+	return renderPanel(titleLine(" ≡ Files", PaneFiles, bodyW, focused), strings.Join(lines, "\n"), width, height, focused)
 }
 
 func (m Model) fileLine(row files.Row, width int, selected bool) string {
@@ -441,6 +464,7 @@ func (m Model) historyTitle(width int) string {
 	if n := len(m.gitSnap.Status.Files); n > 0 && m.gitSnap.Repo && m.historyTab == histTabChanges {
 		right = append(right, pieceText(fmt.Sprintf(" %d ", n), colorCoral, colorPanel))
 	}
+	right = append(right, paneChip(PaneHistory, focused))
 	return joinLeftRight(width, colorPanel, left, right)
 }
 
@@ -611,6 +635,7 @@ func (m Model) buildTitle(width int) string {
 	if m.last != nil {
 		right = append(right, pieceText("  ·  "+m.last.Name, colorSandDim, colorPanel))
 	}
+	right = append(right, paneChip(PaneBuild, focused))
 	return joinLeftRight(width, colorPanel, left, right)
 }
 
@@ -673,6 +698,7 @@ func (m Model) terminalTitle(width int) string {
 	default:
 		right = append(right, pieceText(" $SHELL ", colorSandDim, colorPanel))
 	}
+	right = append(right, paneChip(PaneTerminal, focused))
 	return joinLeftRight(width, colorPanel, left, right)
 }
 
@@ -987,12 +1013,18 @@ func (m Model) statusLine(width int) string {
 		right = append(right, badge...)
 		right = append(right, pieceText(" ", colorSand, colorStatus))
 	}
+	if m.panePending {
+		right = append(right, pieceText(" 1–6 pane ", colorLagoonBright, colorStatus))
+	}
 	if m.aiSession != nil {
 		name := providerName(m.aiSessionID)
 		right = append(right,
 			pieceText("▾ ", colorPalm, colorStatus),
 			pieceText(name, colorPalm, colorStatus),
 		)
+		if m.aiCopyFlash {
+			right = append(right, pieceText("  copied", colorPalm, colorStatus))
+		}
 		if m.focus == PaneAI {
 			right = append(right, pieceText("  ctrl+\\ detach ", colorSandDim, colorStatus))
 		} else {

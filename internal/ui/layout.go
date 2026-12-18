@@ -139,6 +139,9 @@ func (l layout) paneLeft(p Pane) int {
 		return 0
 	}
 	switch p {
+	case PaneAI:
+		previewW, _ := l.MainSplit()
+		return previewW + 1
 	case PaneFiles, PaneHistory:
 		return l.Main.W + 1
 	case PaneTerminal:

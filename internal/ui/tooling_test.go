@@ -144,11 +144,9 @@ func TestAIClickForwardsSGRMouse(t *testing.T) {
 	if m.focus != PaneAI {
 		t.Fatalf("click should focus the AI panel, got %d", m.focus)
 	}
-	press := fake.written.String()
-	if !strings.HasPrefix(press, "\x1b[<0;") || !strings.HasSuffix(press, "M") {
-		t.Fatalf("press wrote %q, want an SGR press", press)
+	if fake.written.Len() != 0 {
+		t.Fatalf("the press waits to see whether it becomes a selection: %q", fake.written.String())
 	}
-	fake.written.Reset()
 
 	next, _ = m.Update(tea.MouseMsg{
 		X:      previewW + 4,
@@ -157,8 +155,9 @@ func TestAIClickForwardsSGRMouse(t *testing.T) {
 		Action: tea.MouseActionRelease,
 	})
 	m = next.(Model)
-	if got := fake.written.String(); !strings.HasPrefix(got, "\x1b[<0;") || !strings.HasSuffix(got, "m") {
-		t.Fatalf("release wrote %q, want an SGR release", got)
+	got := fake.written.String()
+	if !strings.Contains(got, "\x1b[<0;") || !strings.HasSuffix(got, "m") {
+		t.Fatalf("release wrote %q, want the replayed press and the release", got)
 	}
 }
 

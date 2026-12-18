@@ -147,6 +147,28 @@ func TestClearResetsBlockAndSelection(t *testing.T) {
 	}
 }
 
+func TestDoubleClickSelectsTerminalWord(t *testing.T) {
+	got := captureClipboard(t)
+	m, _ := previewSample(t)
+	m.width, m.height = 120, 32
+	m.focus = PaneTerminal
+	m.termLines = []string{"go test ./internal/ui"}
+	m.termFollow = true
+	lay := m.layout()
+	x := lay.paneLeft(PaneTerminal) + 1 + 10
+	y := lay.bodyTop(PaneTerminal)
+	next, _ := m.Update(tea.MouseMsg{X: x, Y: y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+	m = next.(Model)
+	next, _ = m.Update(tea.MouseMsg{X: x, Y: y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
+	m = next.(Model)
+	if *got != "./internal/ui" {
+		t.Fatalf("copied %q", *got)
+	}
+	if m.termNote != "copied" {
+		t.Fatalf("note %q", m.termNote)
+	}
+}
+
 func TestDragSelectCopiesTerminalText(t *testing.T) {
 	got := captureClipboard(t)
 	m, _ := previewSample(t)

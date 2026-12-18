@@ -274,7 +274,7 @@ go build -o bento.exe ./cmd/bento
 						<table>
 							<tbody>
 								<tr><th><kbd>tab</kbd> <kbd>shift+tab</kbd></th><td>Next or previous box</td></tr>
-								<tr><th><kbd>1</kbd>–<kbd>6</kbd> <kbd>alt+1</kbd>–<kbd>alt+6</kbd></th><td>Jump straight to Main, AI, Files, History, Build, or Terminal; alt works while typing</td></tr>
+								<tr><th><kbd>1</kbd>–<kbd>6</kbd> <kbd>ctrl+x</kbd> <kbd>1</kbd>–<kbd>6</kbd></th><td>Jump straight to Main, AI, Files, History, Build, or Terminal; the chord works while typing</td></tr>
 								<tr><th><kbd>ctrl+z</kbd></th><td>Zoom the focused box, or restore the layout</td></tr>
 								<tr><th><kbd>ctrl+p</kbd></th><td>Find a file in the project</td></tr>
 								<tr><th><kbd>ctrl+f</kbd></th><td>Find in the open file</td></tr>
@@ -333,6 +333,7 @@ go build -o bento.exe ./cmd/bento
 								<tr><th><kbd>↑</kbd> <kbd>↓</kbd></th><td>Earlier commands</td></tr>
 								<tr><th><kbd>pgup</kbd> <kbd>pgdown</kbd></th><td>Scroll the output</td></tr>
 								<tr><th>drag</th><td>Select output; releasing copies it</td></tr>
+								<tr><th>double click</th><td>Select and copy the word under the pointer</td></tr>
 								<tr><th><kbd>ctrl+g</kbd></th><td>Send the selection or last command block to the AI agent</td></tr>
 								<tr><th><kbd>ctrl+z</kbd></th><td>Zoom the Terminal box</td></tr>
 								<tr><th><kbd>esc</kbd></th><td>Clear, then back to Build</td></tr>
@@ -357,10 +358,13 @@ go build -o bento.exe ./cmd/bento
 				</p>
 				<p class="muted">
 					While an agent session runs, keys go to the agent. <kbd>tab</kbd>,
-					<kbd>shift+tab</kbd>, <kbd>alt+1</kbd>–<kbd>alt+6</kbd>, and <kbd>ctrl+a</kbd> still leave
+					<kbd>shift+tab</kbd>, <kbd>ctrl+x</kbd> then <kbd>1</kbd>–<kbd>6</kbd>, <kbd>ctrl+z</kbd>,
+					and <kbd>ctrl+a</kbd> still leave or zoom
 					the panel, so you can switch boxes without the mouse; bare numbers reach the agent
 					instead. <kbd>ctrl+\</kbd> detaches and gives
-					Bento every key back. Clicking inside the agent's screen is forwarded to it when the
+					Bento every key back. Dragging over the agent's screen selects text with cell
+					precision and copies it on release, and a double click copies the word under the
+					pointer. Clicking inside the agent's screen is forwarded to it when the
 					agent asked for mouse reporting.
 				</p>
 				<p class="muted">
@@ -541,7 +545,8 @@ UU  unmerged</pre>
 					A session runs on a real pseudo-terminal with its own terminal emulator, so the agent
 					draws its own interface and keeps working the way it does in a normal terminal. Keys go
 					to the agent while the panel is focused, but the pane shortcuts still work:
-					<kbd>tab</kbd>, <kbd>shift+tab</kbd>, <kbd>1</kbd>–<kbd>6</kbd>, and
+					<kbd>tab</kbd>, <kbd>shift+tab</kbd>, <kbd>ctrl+x</kbd> then <kbd>1</kbd>–<kbd>6</kbd>,
+					<kbd>ctrl+z</kbd> to zoom, and
 					<kbd>ctrl+a</kbd> leave the panel, so the mouse is never required. <kbd>ctrl+\</kbd>
 					detaches: the session closes, Bento's footer comes back, and <kbd>q</kbd> quits again. The
 					status bar shows the agent and the detach hint while a session runs.
@@ -578,9 +583,11 @@ UU  unmerged</pre>
 					The AI panel joins the cycle only while it is open.
 				</p>
 				<p class="muted">
-					On macOS, <kbd>alt</kbd>+digit only reaches Bento as a meta key when the terminal is
-					set to “Use Option as Meta key” (Terminal, iTerm2); otherwise Option+1 types
-					<code>¡</code>. Windows Terminal and Linux terminals send it by default.
+					Each pane's number is shown at the right of its title bar. On macOS,
+					<kbd>alt</kbd>+digit only reaches Bento as a meta key when the terminal is set to
+					“Use Option as Meta key” (Terminal, iTerm2); otherwise Option+1 types <code>¡</code>.
+					<kbd>ctrl+x</kbd> then the number works in every terminal, and Windows Terminal and
+					Linux terminals also send alt+digit by default.
 				</p>
 				<p>
 					Bento remembers the projects you open, the file you were reading, and the caret and

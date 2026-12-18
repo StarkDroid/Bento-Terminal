@@ -128,6 +128,8 @@ func keyMsg(s string) tea.KeyMsg {
 		return tea.KeyMsg{Type: tea.KeyCtrlF}
 	case "ctrl+z":
 		return tea.KeyMsg{Type: tea.KeyCtrlZ}
+	case "ctrl+x":
+		return tea.KeyMsg{Type: tea.KeyCtrlX}
 	case "ctrl+g":
 		return tea.KeyMsg{Type: tea.KeyCtrlG}
 	case "pgup":

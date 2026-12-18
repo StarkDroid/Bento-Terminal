@@ -94,6 +94,7 @@ type Model struct {
 	width, height int
 	focus         Pane
 	zoomed        bool
+	panePending   bool
 	lastClick     clickStamp
 	paletteOpen   bool
 	palettePane   Pane
@@ -179,6 +180,12 @@ type Model struct {
 	aiRun       int
 	aiCols      int
 	aiScreenH   int
+	aiSel       termSelection
+	aiDrag      bool
+	aiPressed   bool
+	aiPressX    int
+	aiPressY    int
+	aiCopyFlash bool
 
 	store            *appstate.Store
 	saved            appstate.ProjectState
