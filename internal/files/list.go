@@ -7,13 +7,8 @@ import (
 	"strings"
 )
 
-// maxIndexedFiles bounds the file search index on very large trees.
 const maxIndexedFiles = 20000
 
-// List returns every regular file under root as a project-relative slash path.
-// It follows the tree's rules: dot entries and heavy tool directories are
-// skipped, and symlinks are not followed. The result is sorted by path,
-// case-insensitively.
 func List(root string) ([]string, error) {
 	out := make([]string, 0)
 	err := walkFiles(root, "", &out)

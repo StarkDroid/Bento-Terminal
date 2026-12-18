@@ -12,10 +12,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-// version is stamped by the release build. A plain go build reports dev, and
-// make build stamps the latest tag. go install of a tagged release carries the
-// clean module version in build info, so use that when no ldflags version was
-// supplied.
 var version = "dev"
 
 func init() {
@@ -42,8 +38,6 @@ func versionFromBuildInfo(v string) string {
 	if v == "" || v == "(devel)" {
 		return ""
 	}
-	// Only accept a clean release version. A local build's pseudo-version and
-	// an untagged checkout must keep the development build marker.
 	parts := strings.Split(v, ".")
 	if len(parts) != 3 {
 		return ""

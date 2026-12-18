@@ -22,7 +22,6 @@ var skipNames = map[string]struct{}{
 	"venv":         {},
 }
 
-// Row is one visible tree line.
 type Row struct {
 	Name     string
 	Rel      string
@@ -31,7 +30,6 @@ type Row struct {
 	Expanded bool
 }
 
-// Tree is a lazy directory listing rooted at a project path.
 type Tree struct {
 	root string
 	top  *node
@@ -46,7 +44,6 @@ type node struct {
 	children []*node
 }
 
-// Load reads the first level of root. Dot entries and heavy tool directories are skipped.
 func Load(root string) (*Tree, error) {
 	info, err := os.Stat(root)
 	if err != nil {
@@ -71,8 +68,6 @@ func Load(root string) (*Tree, error) {
 	}, nil
 }
 
-// Refresh re-reads every loaded directory while keeping which folders are open.
-// It is called after Bento creates or saves a file.
 func (t *Tree) Refresh() error {
 	if t == nil || t.top == nil {
 		return nil
@@ -80,8 +75,6 @@ func (t *Tree) Refresh() error {
 	return t.refresh(t.top)
 }
 
-// LoadedDirs returns the root and every directory whose children have been
-// read, so a file watcher can follow exactly what the tree can show.
 func (t *Tree) LoadedDirs() []string {
 	if t == nil || t.top == nil {
 		return nil
@@ -111,8 +104,6 @@ func (t *Tree) refresh(n *node) error {
 	}
 	kids, err := readChildren(t.root, n.rel)
 	if err != nil {
-		// A loaded directory can disappear while it is watched; the tree
-		// simply forgets its children instead of failing the whole refresh.
 		if os.IsNotExist(err) {
 			n.children = nil
 			return nil
@@ -140,7 +131,6 @@ func (t *Tree) refresh(n *node) error {
 	return nil
 }
 
-// Rows returns the expanded view of the tree.
 func (t *Tree) Rows() []Row {
 	if t == nil || t.top == nil {
 		return nil
@@ -165,7 +155,6 @@ func (t *Tree) Rows() []Row {
 	return rows
 }
 
-// Toggle expands or collapses the directory at index.
 func (t *Tree) Toggle(index int) {
 	n := t.nodeAt(index)
 	if n == nil || !n.isDir {
@@ -179,7 +168,6 @@ func (t *Tree) Toggle(index int) {
 	n.expanded = true
 }
 
-// Expand opens the directory at index.
 func (t *Tree) Expand(index int) {
 	n := t.nodeAt(index)
 	if n == nil || !n.isDir || n.expanded {
@@ -189,7 +177,6 @@ func (t *Tree) Expand(index int) {
 	n.expanded = true
 }
 
-// Collapse closes the directory at index.
 func (t *Tree) Collapse(index int) {
 	n := t.nodeAt(index)
 	if n == nil || !n.isDir || !n.expanded {

@@ -11,7 +11,6 @@ import (
 	"github.com/StarkDroid/Bento-Terminal/internal/syntax"
 )
 
-// previewRow is one rendered source row and the source line it shows.
 type previewRow struct {
 	line int
 	text string
@@ -24,14 +23,10 @@ type codeSpan struct {
 	italic bool
 }
 
-// buildCode renders the current file preview and returns its rows plus the
-// source lines that are visible after folding.
 func (m Model) buildCode() ([]previewRow, []int) {
 	return renderCode(m.sourceLines(), m.previewSpans, m.previewBlocks, m.previewFolds, m.previewCursor, m.previewCol, m.preview.Width, m.focus == PaneMain, m.findMatches, m.findIndex)
 }
 
-// refreshSpans tokenises the preview once, so resizing and folding only redo
-// layout.
 func (m Model) refreshSpans() Model {
 	m.previewSpans = nil
 	if !m.previewNumbered || !m.previewSyntax || !m.previewLang.Detected() {
@@ -129,7 +124,6 @@ func renderCode(source []string, spans [][]codeSpan, blocks []syntax.Block, fold
 	return rows, visible
 }
 
-// renderCodeNarrow is the very narrow fallback: line numbers and text only.
 func renderCodeNarrow(source []string, spans [][]codeSpan, blocks []syntax.Block, folds map[int]bool, cursor, width int, active bool, matches []findMatch, current int) ([]previewRow, []int) {
 	rows := make([]previewRow, 0, len(source))
 	visible := make([]int, 0, len(source))
@@ -163,15 +157,12 @@ func spanFor(source []string, spans [][]codeSpan, i int) []codeSpan {
 	return []codeSpan{{text: source[i], fg: colorSand}}
 }
 
-// codeHighlight is a cell range on one rendered line. current marks the match
-// the find bar is sitting on.
 type codeHighlight struct {
 	start   int
 	end     int
 	current bool
 }
 
-// lineHighlights converts this line's find matches into cell ranges.
 func lineHighlights(matches []findMatch, current, line int, text string) []codeHighlight {
 	if len(matches) == 0 {
 		return nil
@@ -198,9 +189,6 @@ type spanStyle struct {
 	italic bool
 }
 
-// renderSpans draws styled spans, expanding tabs and cutting at limit cells.
-// A non-negative cursor cell is drawn as a block caret; find highlights sit
-// under the caret.
 func renderSpans(spans []codeSpan, limit int, bg lipgloss.TerminalColor, cursor int, highlights []codeHighlight) (string, int) {
 	if limit < 1 {
 		return "", 0
@@ -284,7 +272,6 @@ func renderSpans(spans []codeSpan, limit int, bg lipgloss.TerminalColor, cursor 
 	return b.String(), used
 }
 
-// cellOffset returns the screen cell of a rune column, with tabs expanded.
 func cellOffset(line string, col int) int {
 	runes := []rune(line)
 	col = clamp(col, 0, len(runes))

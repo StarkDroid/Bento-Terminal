@@ -1,8 +1,6 @@
 <script>
 	import PlatformInstall from '$lib/PlatformInstall.svelte';
 
-	// The glow follows the pointer across a card, so each one lights where the
-	// cursor is instead of in the middle.
 	function glow(event) {
 		const card = event.target instanceof Element ? event.target.closest('.feature') : null;
 		if (!card) return;

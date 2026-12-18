@@ -8,11 +8,8 @@ import (
 	"strings"
 )
 
-// ErrExists is returned when Create is asked to make a path that is already there.
 var ErrExists = errors.New("file already exists")
 
-// Create makes an empty file at a project-relative path and returns the cleaned
-// slash-separated path. Missing parent directories are created.
 func Create(root, rel string) (string, error) {
 	abs, clean, err := resolve(root, rel)
 	if err != nil {
@@ -36,7 +33,6 @@ func Create(root, rel string) (string, error) {
 	return clean, nil
 }
 
-// Save writes content to a project-relative path, creating parent directories.
 func Save(root, rel, content string) (string, error) {
 	abs, clean, err := resolve(root, rel)
 	if err != nil {
@@ -51,8 +47,6 @@ func Save(root, rel, content string) (string, error) {
 	return clean, nil
 }
 
-// resolve turns a project-relative path into an absolute path and rejects
-// absolute paths or paths that climb out of root.
 func resolve(root, rel string) (abs, clean string, err error) {
 	rel = strings.TrimSpace(rel)
 	rel = strings.TrimPrefix(rel, "./")

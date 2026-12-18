@@ -12,7 +12,6 @@ import (
 	"time"
 )
 
-// Snapshot is a point-in-time read of a working tree.
 type Snapshot struct {
 	Repo    bool
 	Status  Status
@@ -22,7 +21,6 @@ type Snapshot struct {
 
 var hashRe = regexp.MustCompile(`^[0-9a-fA-F]{4,64}$`)
 
-// Load runs git in root. Repo is false when root is not a repository.
 func Load(root string) Snapshot {
 	if _, err := exec.LookPath("git"); err != nil {
 		return Snapshot{Err: "git is not installed"}
@@ -60,10 +58,6 @@ func Load(root string) Snapshot {
 	return snap
 }
 
-// sortChangesByRecency orders working-tree changes with the most recently
-// modified path first, so the History panel's Changes tab always shows the
-// latest work at the top. Paths that no longer exist (a delete) keep their
-// order at the end.
 func sortChangesByRecency(root string, files []FileStatus) {
 	if len(files) < 2 {
 		return
@@ -79,7 +73,6 @@ func sortChangesByRecency(root string, files []FileStatus) {
 	})
 }
 
-// Show returns a commit summary suitable for the preview pane.
 func Show(root, hash string) (string, error) {
 	if !hashRe.MatchString(hash) {
 		return "", fmt.Errorf("invalid hash")

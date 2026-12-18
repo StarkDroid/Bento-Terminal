@@ -9,25 +9,18 @@ import (
 	"github.com/fsnotify/fsnotify"
 )
 
-// watchDebounce is how long the watcher waits for the event stream to go
-// quiet, so one save that touches several files reloads the tree once.
 const watchDebounce = 120 * time.Millisecond
 
-// treeWatcher follows the project directories with fsnotify and signals
-// debounced changes on events.
 type treeWatcher struct {
 	w      *fsnotify.Watcher
 	events chan struct{}
 	dirs   map[string]bool
 }
 
-// relevantEvent drops hidden paths: the tree skips dotfiles and .git churn,
-// and git itself writes there on every command.
 func relevantEvent(name string) bool {
 	return !strings.Contains(name, string(filepath.Separator)+".")
 }
 
-// run forwards one signal per quiet period to events.
 func (tw *treeWatcher) run() {
 	defer close(tw.events)
 	for {
@@ -52,8 +45,6 @@ func (tw *treeWatcher) run() {
 	}
 }
 
-// settle swallows events until the stream has been quiet for the debounce
-// window.
 func (tw *treeWatcher) settle() {
 	for {
 		select {
@@ -67,8 +58,6 @@ func (tw *treeWatcher) settle() {
 	}
 }
 
-// add starts watching dirs that are not watched yet. A directory that has
-// been removed fails to add, which is fine: its parent reports the change.
 func (tw *treeWatcher) add(dirs []string) {
 	if tw == nil || tw.w == nil {
 		return
@@ -83,7 +72,6 @@ func (tw *treeWatcher) add(dirs []string) {
 	}
 }
 
-// close stops the watcher.
 func (tw *treeWatcher) close() {
 	if tw == nil || tw.w == nil {
 		return
@@ -91,24 +79,19 @@ func (tw *treeWatcher) close() {
 	_ = tw.w.Close()
 }
 
-// closeWatch stops the project watcher, if one is running.
 func (m Model) closeWatch() Model {
 	m.watch.close()
 	m.watch = nil
 	return m
 }
 
-// treeWatchReadyMsg carries the started watcher back to the model.
 type treeWatchReadyMsg struct {
 	tw  *treeWatcher
 	err error
 }
 
-// treeChangedMsg says the watched directories changed.
 type treeChangedMsg struct{}
 
-// startWatchCmd creates a watcher on dirs and keeps it running in the
-// background.
 func startWatchCmd(dirs []string) tea.Cmd {
 	return func() tea.Msg {
 		w, err := fsnotify.NewWatcher()
@@ -122,7 +105,6 @@ func startWatchCmd(dirs []string) tea.Cmd {
 	}
 }
 
-// waitWatchCmd blocks until the watcher reports a change.
 func waitWatchCmd(events <-chan struct{}) tea.Cmd {
 	return func() tea.Msg {
 		if _, ok := <-events; !ok {
@@ -132,7 +114,6 @@ func waitWatchCmd(events <-chan struct{}) tea.Cmd {
 	}
 }
 
-// waitForWatch re-arms the watch command when a watcher is running.
 func (m Model) waitForWatch() tea.Cmd {
 	if m.watch == nil {
 		return nil
@@ -140,8 +121,6 @@ func (m Model) waitForWatch() tea.Cmd {
 	return waitWatchCmd(m.watch.events)
 }
 
-// refreshTree re-reads the loaded directories and keeps the selected row, so
-// a change elsewhere in the project does not move the cursor.
 func (m Model) refreshTree() Model {
 	if m.tree == nil {
 		return m

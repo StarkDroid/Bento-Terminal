@@ -18,30 +18,24 @@ import (
 )
 
 const (
-	// Repo is the GitHub repository that publishes Bento releases.
-	Repo = "StarkDroid/Bento-Terminal"
-	// APIURL is the latest-release endpoint.
+	Repo   = "StarkDroid/Bento-Terminal"
 	APIURL = "https://api.github.com/repos/" + Repo + "/releases/latest"
 
 	installSh  = "https://raw.githubusercontent.com/" + Repo + "/main/scripts/install.sh"
 	installPs1 = "https://raw.githubusercontent.com/" + Repo + "/main/scripts/install.ps1"
 )
 
-// Release is the information the UI needs about the latest version.
 type Release struct {
 	Version string
 	URL     string
 	Notes   string
 }
 
-// Method describes how the running binary should be updated.
 type Method struct {
 	Name    string
 	Command string
 }
 
-// Versioned reports whether v looks like a release version, rather than a
-// development build.
 func Versioned(v string) bool {
 	v = Normalize(v)
 	switch v {
@@ -52,12 +46,10 @@ func Versioned(v string) bool {
 	return ok
 }
 
-// Normalize trims spaces and one leading v.
 func Normalize(v string) string {
 	return strings.TrimPrefix(strings.TrimSpace(v), "v")
 }
 
-// Display formats a version for people. Development builds stay readable.
 func Display(v string) string {
 	n := Normalize(v)
 	if !Versioned(n) {
@@ -66,13 +58,10 @@ func Display(v string) string {
 	return "v" + n
 }
 
-// Newer reports whether latest is a later semver than current.
 func Newer(current, latest string) bool {
 	return Compare(current, latest) < 0
 }
 
-// Compare returns -1, 0, or 1 for a versus b. Unparseable versions compare
-// equal, so a malformed release tag never produces an update prompt.
 func Compare(a, b string) int {
 	pa, oka := parse(Normalize(a))
 	pb, okb := parse(Normalize(b))
@@ -124,8 +113,6 @@ func parse(v string) (parsed, bool) {
 	return p, true
 }
 
-// Check fetches the latest release. It returns a nil check for development
-// builds; callers should not prompt those.
 func Check(ctx context.Context, current string) (Release, bool, error) {
 	if !Versioned(current) {
 		return Release{}, false, nil
@@ -163,9 +150,6 @@ func checkAt(ctx context.Context, client *http.Client, url, current string) (Rel
 	return Release{Version: version, URL: body.HTMLURL, Notes: body.Body}, Newer(current, version), nil
 }
 
-// LaunchPath is the path a restart should execute. It resolves the invoked
-// name through PATH, so a package-manager symlink picks up the new build
-// instead of the old Cellar or versioned directory the process started from.
 func LaunchPath() string {
 	arg := os.Args[0]
 	if arg != "" {
@@ -182,9 +166,6 @@ func LaunchPath() string {
 	return arg
 }
 
-// InstalledVersion runs path --version and returns its first line. Release
-// builds print the bare version, so a package manager update can be verified
-// before the UI offers a restart.
 func InstalledVersion(path string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
@@ -199,8 +180,6 @@ func InstalledVersion(path string) (string, error) {
 	return Normalize(line), nil
 }
 
-// ForExecutable picks the update command from the install path. Package
-// managers win over the generic install script because they own the binary.
 func ForExecutable(exe string) Method {
 	paths := []string{strings.ToLower(filepath.ToSlash(exe))}
 	resolved, resolveErr := filepath.EvalSymlinks(exe)
@@ -239,8 +218,6 @@ func ForExecutable(exe string) Method {
 	}
 }
 
-// isGoBin recognizes the directories go install writes to. Build info is not
-// enough: a go build from a checkout also carries a pseudo-version.
 func isGoBin(exe string) bool {
 	dir := filepath.Dir(exe)
 	var candidates []string

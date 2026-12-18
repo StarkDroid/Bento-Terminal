@@ -11,15 +11,12 @@ import (
 	"strings"
 )
 
-// Event is one line of process output or the terminal result.
 type Event struct {
 	Line string
 	Err  error
 	Done bool
 }
 
-// Start runs argv with its working directory set to dir.
-// cancel signals the process group. The events channel closes after a final Done event.
 func Start(dir string, argv []string) (cancel func(), events <-chan Event, err error) {
 	if len(argv) == 0 {
 		return nil, nil, errors.New("empty command")
@@ -58,9 +55,6 @@ func Start(dir string, argv []string) (cancel func(), events <-chan Event, err e
 	return cancel, ch, nil
 }
 
-// ShellCommand wraps script in the user's shell so the terminal tab can run
-// pipes, globs, and builtins the way a normal prompt does. The shell and its
-// flag are chosen per platform.
 func ShellCommand(script string) Command {
 	return Command{Name: script, Argv: shellArgv(script)}
 }

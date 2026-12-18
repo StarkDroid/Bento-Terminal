@@ -9,8 +9,6 @@ import (
 	upd "github.com/StarkDroid/Bento-Terminal/internal/update"
 )
 
-// bentoArt is the about wordmark. It uses block glyphs that Menlo and SF Mono
-// can draw, so it needs no extra font.
 var bentoArt = []string{
 	"██████╗ ███████╗███╗   ██╗████████╗ ██████╗",
 	"██╔══██╗██╔════╝████╗  ██║╚══██╔══╝██╔═══██╗",
@@ -20,7 +18,6 @@ var bentoArt = []string{
 	"╚═════╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝    ╚═════╝",
 }
 
-// About overlay button ids.
 const (
 	aboutGitHub   = "github"
 	aboutUpdate   = "update"
@@ -29,7 +26,6 @@ const (
 	aboutClose    = "close"
 )
 
-// aboutHit is the screen rectangle of one chip in the about overlay.
 type aboutHit struct {
 	id    string
 	x     int
@@ -37,9 +33,6 @@ type aboutHit struct {
 	width int
 }
 
-// settingsFrame is the about overlay's layout: the rows to draw and the screen
-// cells of its buttons. View and the mouse handler share it, so a click lands
-// on the chip it covers.
 type settingsFrame struct {
 	innerW  int
 	boxH    int
@@ -123,8 +116,6 @@ func (m Model) settingsFrame() settingsFrame {
 		rows = rows[:bodyH]
 	}
 
-	// renderPanel draws the title in the first row inside the border, so the
-	// body starts two rows below the box's top edge.
 	x0 := (m.width - (innerW + 2)) / 2
 	y0 := (m.height - boxH) / 2
 
@@ -168,14 +159,12 @@ func versionLabel(version string) string {
 	return "current v" + version
 }
 
-// aboutFeatures is the two-column feature list, in simple terms.
 var aboutFeatures = [][2]string{
 	{"Browse the tree", "Review changes"},
 	{"Preview and edit", "Run detected builds"},
 	{"Save in place", "Use your shell"},
 }
 
-// aboutButton is one chip in the about row and its offset inside the body.
 type aboutButton struct {
 	id    string
 	x     int
@@ -270,8 +259,6 @@ func aboutRow(innerW int, canUpdate bool) (string, []aboutButton) {
 	return joinPieces(innerW, colorPanel, parts), buttons
 }
 
-// settingsClick runs the about button under a left click. Other mouse events are
-// ignored while the overlay is open.
 func (m Model) settingsClick(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	if msg.Action != tea.MouseActionPress || msg.Button != tea.MouseButtonLeft {
 		return m, nil

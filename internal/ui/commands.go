@@ -95,15 +95,12 @@ const (
 	actPaneTerminal
 )
 
-// action is one keyboard command. Binding supplies the keys and their label;
-// desc is the pane-specific wording used by the command list.
 type action struct {
 	id      actionID
 	binding key.Binding
 	desc    string
 }
 
-// paneActions lists the commands owned by one pane.
 func (m Model) paneActions(p Pane) []action {
 	switch p {
 	case PaneMain:
@@ -203,8 +200,6 @@ func (m Model) terminalActions() []action {
 	}
 }
 
-// aiActions is the idle AI panel. A running agent owns its own keys, so the
-// panel lists nothing then.
 func (m Model) aiActions() []action {
 	if m.aiSession != nil {
 		return nil
@@ -238,10 +233,6 @@ func (m Model) aiActions() []action {
 	}
 }
 
-// paneJumpActions are the number keys that focus a pane directly. Bare
-// numbers work in panes without a text input; the ctrl+x chord and, where the
-// terminal sends it, alt+number work everywhere, including while an agent owns
-// the AI panel.
 func paneJumpActions() []action {
 	return []action{
 		{actPaneMain, key.NewBinding(key.WithKeys("1", "alt+1"), key.WithHelp(paneJumpHelp(1), "main pane")), "focus the Main pane"},
@@ -253,9 +244,6 @@ func paneJumpActions() []action {
 	}
 }
 
-// paneJumpHelp is the key label for a pane shortcut in the command list. On
-// macOS terminals Option+digit types a symbol by default, so only the chord is
-// advertised; elsewhere alt+number is the direct key.
 func paneJumpHelp(n int) string {
 	if runtime.GOOS == "darwin" {
 		return fmt.Sprintf("ctrl+x %d", n)
@@ -287,8 +275,6 @@ func (m Model) globalActions() []action {
 	return list
 }
 
-// actions returns every command that may run now. Build commands work from any
-// pane, so they are kept in the list while another pane has focus.
 func (m Model) actions() []action {
 	list := m.paneActions(m.focus)
 	if m.focus != PaneBuild && m.focus != PaneTerminal {

@@ -14,7 +14,6 @@ type layout struct {
 	Status   box
 	OK       bool
 
-	// Expand is the pane that fills the screen, valid while Expanded is true.
 	Expand    Pane
 	ExpandBox box
 	Expanded  bool
@@ -68,8 +67,6 @@ func computeLayout(width, height int) layout {
 	if filesH < 5 || histH < 5 {
 		return l
 	}
-	// The bottom row is two panels, Build on the left and Terminal on the
-	// right, split as evenly as the width allows.
 	bottomW := width - gap
 	buildW := bottomW / 2
 	termW := bottomW - buildW
@@ -83,8 +80,6 @@ func computeLayout(width, height int) layout {
 	return l
 }
 
-// layout is the geometry for the current window. While a pane is expanded it
-// takes the whole screen above the status bar.
 func (m Model) layout() layout {
 	l := computeLayout(m.width, m.height)
 	if m.expanded {
@@ -93,8 +88,6 @@ func (m Model) layout() layout {
 	return l
 }
 
-// withExpand marks l as expanded on p. The expanded pane covers the full width and
-// every row above the status bar.
 func (l layout) withExpand(p Pane, width, height int) layout {
 	if !l.OK {
 		return l
@@ -109,8 +102,6 @@ func (l layout) withExpand(p Pane, width, height int) layout {
 	return l
 }
 
-// paneBox is the screen box a pane draws in. While expanded, only the focused
-// pane has a box.
 func (l layout) paneBox(p Pane) box {
 	if l.Expanded {
 		if p == l.Expand {
@@ -133,7 +124,6 @@ func (l layout) paneBox(p Pane) box {
 	return box{}
 }
 
-// paneLeft is the screen column of the pane's left border.
 func (l layout) paneLeft(p Pane) int {
 	if l.Expanded {
 		return 0
@@ -150,7 +140,6 @@ func (l layout) paneLeft(p Pane) int {
 	return 0
 }
 
-// paneTop is the screen row of the pane's top border.
 func (l layout) paneTop(p Pane) int {
 	if l.Expanded {
 		return 0
@@ -162,7 +151,6 @@ func (l layout) paneTop(p Pane) int {
 	return 0
 }
 
-// bodyTop is the first content row of a pane, after its border and title.
 func (l layout) bodyTop(p Pane) int {
 	if l.Expanded {
 		return 2
@@ -180,10 +168,6 @@ func (l layout) bodyTop(p Pane) int {
 	return l.MainBodyTop()
 }
 
-// MainSplit divides the main box into the file preview and the AI panel. The
-// two halves differ by at most one cell because of the gap between them, and
-// the AI panel takes the extra cell when the main box is even. While expanded,
-// the focused half takes the whole box.
 func (l layout) MainSplit() (previewW, aiW int) {
 	if l.Expanded {
 		if l.Expand == PaneAI {
@@ -196,23 +180,16 @@ func (l layout) MainSplit() (previewW, aiW int) {
 	return previewW, aiW
 }
 
-// Body tops are the first content row of a pane, after its border and title.
 func (l layout) MainBodyTop() int { return 2 }
 
-// FilesBodyTop is the first content row of the files pane.
 func (l layout) FilesBodyTop() int { return 2 }
 
-// HistoryBodyTop is the first content row of the history pane.
 func (l layout) HistoryBodyTop() int { return l.Files.H + 1 + 2 }
 
-// BuildBodyTop is the first content row of the build pane.
 func (l layout) BuildBodyTop() int { return l.Main.H + 1 + 2 }
 
-// TerminalBodyTop is the first content row of the terminal pane.
 func (l layout) TerminalBodyTop() int { return l.Main.H + 1 + 2 }
 
-// paneAt maps a screen cell to the pane that owns it. Gaps and the status bar
-// return false.
 func paneAt(l layout, x, y int, aiOpen bool) (Pane, bool) {
 	if l.Expanded {
 		if x >= 0 && x < l.ExpandBox.W && y >= 0 && y < l.ExpandBox.H {

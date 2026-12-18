@@ -27,7 +27,6 @@ func TestSelectedTermText(t *testing.T) {
 	if got := m.selectedTermText(); got != "line\nsecond\nthird" {
 		t.Fatalf("selection %q", got)
 	}
-	// Dragging upwards selects the same text.
 	m.termSel = termSelection{active: true, start: termPos{line: 2, col: 5}, end: termPos{line: 0, col: 6}}
 	if got := m.selectedTermText(); got != "line\nsecond\nthird" {
 		t.Fatalf("reversed selection %q", got)

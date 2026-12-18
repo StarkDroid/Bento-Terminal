@@ -12,8 +12,6 @@ import (
 	appstate "github.com/StarkDroid/Bento-Terminal/internal/state"
 )
 
-// openRecent shows the projects remembered from previous sessions. The current
-// project is omitted because reopening it would only reload the same model.
 func (m Model) openRecent() (tea.Model, tea.Cmd) {
 	if m.previewEditing {
 		return m, nil
@@ -63,8 +61,6 @@ func (m Model) moveRecent(delta int) Model {
 	return m
 }
 
-// openRecentSelection saves this project and starts the selected one in the
-// same terminal. Restoring the new project is handled by NewWithState.
 func (m Model) openRecentSelection() (tea.Model, tea.Cmd) {
 	if len(m.recent) == 0 {
 		m.recentOpen = false
@@ -108,7 +104,6 @@ func (m Model) recentLine(p appstate.Project, width int, selected bool) string {
 	return paintRow(label, width, selected, true)
 }
 
-// recentView is the recent-project picker.
 func (m Model) recentView() string {
 	innerW := m.width - 6
 	if innerW > 76 {

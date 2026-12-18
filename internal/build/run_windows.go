@@ -10,8 +10,6 @@ import (
 	"time"
 )
 
-// shellArgv wraps a terminal line in the command interpreter: COMSPEC, or
-// cmd.exe when the environment does not name one.
 func shellArgv(script string) []string {
 	shell := os.Getenv("COMSPEC")
 	if shell == "" {
@@ -29,8 +27,6 @@ func prepareCommand(cmd *exec.Cmd) {
 	}
 }
 
-// signalGroup ends the process and its children. Windows has no signal for a
-// process group, so taskkill walks the tree; killing the root is the fallback.
 func signalGroup(cmd *exec.Cmd) {
 	if cmd == nil || cmd.Process == nil {
 		return

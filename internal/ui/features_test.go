@@ -463,7 +463,6 @@ func TestViewSizeWithFooter(t *testing.T) {
 	}
 }
 
-// previewSample builds a ready model with main.go open in the preview.
 func previewSample(t *testing.T) (Model, string) {
 	t.Helper()
 	dir := t.TempDir()

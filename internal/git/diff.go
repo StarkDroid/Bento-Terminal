@@ -9,12 +9,8 @@ import (
 	"strings"
 )
 
-// maxDiffBytes bounds the size of a synthesised new-file patch.
 const maxDiffBytes = 256 * 1024
 
-// Diff returns the patch for one changed path. When both the index and the
-// working tree changed it joins the staged and unstaged diffs, and for an
-// untracked file it synthesises a new-file patch.
 func Diff(root string, f FileStatus) (string, error) {
 	if f.Untracked {
 		return untrackedDiff(root, f.Path)

@@ -143,7 +143,6 @@ func TestLoadOrdersChangesByRecency(t *testing.T) {
 	gitCmd(t, dir, "add", ".")
 	gitCmd(t, dir, "commit", "-m", "Initial commit")
 
-	// Touch them out of path order: b is the newest, then c, then a.
 	now := time.Now()
 	for name, age := range map[string]time.Duration{"a.txt": 3 * time.Hour, "b.txt": time.Minute, "c.txt": time.Hour} {
 		when := now.Add(-age)
@@ -156,7 +155,6 @@ func TestLoadOrdersChangesByRecency(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// WriteFile updates the mtime, so set the order again after writing.
 	for name, age := range map[string]time.Duration{"a.txt": 3 * time.Hour, "b.txt": time.Minute, "c.txt": time.Hour} {
 		when := now.Add(-age)
 		if err := os.Chtimes(filepath.Join(dir, name), when, when); err != nil {

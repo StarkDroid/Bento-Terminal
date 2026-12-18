@@ -7,7 +7,6 @@ import (
 	"github.com/alecthomas/chroma/v2/lexers"
 )
 
-// Span is a run of source text that shares one colour.
 type Span struct {
 	Text   string
 	Colour string
@@ -15,12 +14,8 @@ type Span struct {
 	Italic bool
 }
 
-// MaxHighlightLines caps the work done for one file. Longer files stay plain.
 const MaxHighlightLines = 8000
 
-// Highlight tokenises lines with the lexer named lang. The result is one slice
-// of spans per source line. ok is false when the language is unknown, the file
-// is too long, or tokenising failed.
 func Highlight(lang string, lines []string) (out [][]Span, ok bool) {
 	if lang == "" || len(lines) == 0 || len(lines) > MaxHighlightLines {
 		return nil, false
@@ -63,7 +58,6 @@ func Highlight(lang string, lines []string) (out [][]Span, ok bool) {
 	return out, true
 }
 
-// bentoStyle is the lagoon palette expressed as chroma token colours.
 var bentoStyle = chroma.MustNewStyle("bento-lagoon", chroma.StyleEntries{
 	chroma.Background:          "#F4E4C4",
 	chroma.Text:                "#F4E4C4",

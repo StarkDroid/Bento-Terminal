@@ -37,7 +37,6 @@ const (
 	stateCanceled
 )
 
-// historyTab selects the commit list or the working-tree changes.
 type historyTab int
 
 const (
@@ -45,7 +44,6 @@ const (
 	histTabChanges
 )
 
-// buildTab selects the command list or the last run's output.
 type buildTab int
 
 const (
@@ -53,7 +51,6 @@ const (
 	buildTabOutput
 )
 
-// fileOpKind is the file operation a prompt is asking for.
 type fileOpKind int
 
 const (
@@ -63,23 +60,19 @@ const (
 	fileOpDelete
 )
 
-// terminalTab is one terminal buffer. The active tab is mirrored in the
-// Model's term* fields so rendering and input keep their old shape.
 type terminalTab struct {
-	title   string
-	lines   []string
-	follow  bool
-	scroll  int
-	input   string
-	cursor  int
-	history []string
-	histPos int
-	state   runState
-	// blockStart is the first line of the last command run in this tab.
+	title      string
+	lines      []string
+	follow     bool
+	scroll     int
+	input      string
+	cursor     int
+	history    []string
+	histPos    int
+	state      runState
 	blockStart int
 }
 
-// runTarget says where a running process writes its output.
 type runTarget int
 
 const (
@@ -88,7 +81,6 @@ const (
 	targetAI
 )
 
-// Model is the Bubble Tea model for Bento terminal.
 type Model struct {
 	root          string
 	width, height int
@@ -248,15 +240,10 @@ type Model struct {
 	findIndex   int
 }
 
-// New returns a TUI model rooted at the project directory.
-// New builds a model with no persistent project state. Tests and callers that
-// do not need recent projects use this; cmd/bento uses NewWithState.
 func New(root, version string) Model {
 	return NewWithState(root, version, appstate.NewMemory())
 }
 
-// NewWithState builds a model and restores the last file and focus saved for
-// root. The store is also given the root as the newest recent project.
 func NewWithState(root, version string, store *appstate.Store) Model {
 	if store == nil {
 		store = appstate.NewMemory()
@@ -287,8 +274,6 @@ func NewWithState(root, version string, store *appstate.Store) Model {
 	return m.restore()
 }
 
-// restore reopens the file and focus saved for this project. A missing file or
-// an AI focus falls back to a safe pane.
 func (m Model) restore() Model {
 	ps := m.saved
 	if ps.File != "" {
@@ -315,7 +300,6 @@ func (m Model) restore() Model {
 	return m
 }
 
-// paneName returns the stable name saved in the state file.
 func paneName(p Pane) string {
 	switch p {
 	case PaneMain:
@@ -352,8 +336,6 @@ func paneFromName(name string) (Pane, bool) {
 	return 0, false
 }
 
-// SaveState writes the current file, caret, scroll, and focus for this project.
-// It is safe to call on a model with a memory store.
 func (m *Model) SaveState() {
 	if m == nil || m.store == nil {
 		return
@@ -375,7 +357,6 @@ func (m *Model) SaveState() {
 	_ = m.store.SetProject(m.root, ps)
 }
 
-// Init loads the tree, git status, and detected commands.
 func (m Model) Init() tea.Cmd {
 	cmds := []tea.Cmd{
 		loadTreeCmd(m.root),
@@ -391,5 +372,4 @@ func (m Model) Init() tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-// Focus returns the pane that receives movement keys.
 func (m Model) Focus() Pane { return m.focus }

@@ -13,20 +13,16 @@ import (
 )
 
 const (
-	// maxRecent bounds the recent-project list.
 	maxRecent = 20
-	// fileName is the file under the platform config directory.
-	fileName = "state.json"
+	fileName  = "state.json"
 )
 
-// Project is one entry in the recent-project list.
 type Project struct {
 	Path       string    `json:"path"`
 	Name       string    `json:"name"`
 	LastOpened time.Time `json:"last_opened"`
 }
 
-// ProjectState is what Bento restores when a project is opened again.
 type ProjectState struct {
 	File   string `json:"file,omitempty"`
 	Line   int    `json:"line,omitempty"`
@@ -40,16 +36,12 @@ type disk struct {
 	Projects map[string]ProjectState `json:"projects"`
 }
 
-// Store reads and writes the recent-project state. A nil store and a store
-// opened with NewMemory both behave as no-ops on Save.
 type Store struct {
 	mu   sync.Mutex
 	path string
 	data disk
 }
 
-// Open reads a state file. A missing file is an empty store; malformed JSON is
-// an error so the caller can decide whether to overwrite it.
 func Open(path string) (*Store, error) {
 	s := &Store{path: path}
 	body, err := os.ReadFile(path)
@@ -69,8 +61,6 @@ func Open(path string) (*Store, error) {
 	return s, nil
 }
 
-// OpenDefault opens the state file under the platform config directory. A
-// malformed file is moved aside so the next start begins with a clean list.
 func OpenDefault() (*Store, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {
@@ -87,13 +77,10 @@ func OpenDefault() (*Store, error) {
 	return Open(path)
 }
 
-// NewMemory returns a store that never writes to disk. Tests use it so they
-// never touch the user's real recent-project list.
 func NewMemory() *Store {
 	return &Store{data: disk{Projects: map[string]ProjectState{}}}
 }
 
-// Recent returns the recent projects in most-recently-opened order.
 func (s *Store) Recent() []Project {
 	if s == nil {
 		return nil
@@ -105,7 +92,6 @@ func (s *Store) Recent() []Project {
 	return out
 }
 
-// Touch moves root to the front of the recent list and saves.
 func (s *Store) Touch(root string) error {
 	if s == nil || root == "" {
 		return nil
@@ -131,7 +117,6 @@ func (s *Store) Touch(root string) error {
 	return s.saveLocked()
 }
 
-// Project returns the saved state for root.
 func (s *Store) Project(root string) ProjectState {
 	if s == nil {
 		return ProjectState{}
@@ -141,7 +126,6 @@ func (s *Store) Project(root string) ProjectState {
 	return s.data.Projects[filepath.Clean(root)]
 }
 
-// SetProject replaces the saved state for root and saves.
 func (s *Store) SetProject(root string, ps ProjectState) error {
 	if s == nil || root == "" {
 		return nil
@@ -157,7 +141,6 @@ func (s *Store) SetProject(root string, ps ProjectState) error {
 	return s.saveLocked()
 }
 
-// Save flushes the store. It is a no-op for a nil or in-memory store.
 func (s *Store) Save() error {
 	if s == nil {
 		return nil
@@ -200,7 +183,6 @@ func (s *Store) saveLocked() error {
 	return os.Rename(name, s.path)
 }
 
-// Path returns the state file path, or an empty string for memory stores.
 func (s *Store) Path() string {
 	if s == nil {
 		return ""
@@ -208,7 +190,6 @@ func (s *Store) Path() string {
 	return s.path
 }
 
-// ShortPath replaces the home directory with "~" for display.
 func ShortPath(path string) string {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {

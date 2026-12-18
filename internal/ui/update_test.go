@@ -100,7 +100,7 @@ func TestUpdateCheckAutoOpensPopup(t *testing.T) {
 		t.Fatal("a newer release should open the popup when no overlay is open")
 	}
 
-	m = aboutModel(t) // settings is open
+	m = aboutModel(t)
 	next, _ = m.Update(updateCheckedMsg{
 		release: upd.Release{Version: "9.9.11"},
 		newer:   true,

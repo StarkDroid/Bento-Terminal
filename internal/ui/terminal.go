@@ -9,22 +9,14 @@ import (
 	"github.com/StarkDroid/Bento-Terminal/internal/build"
 )
 
-// maxTermLines bounds the terminal scrollback.
 const maxTermLines = 10000
 
-// termRow is one display row of the terminal buffer after wrapping: a slice of
-// the logical line it came from. start is the rune offset of text inside that
-// line, so a display cell can be mapped back for selection.
 type termRow struct {
 	line  int
 	start int
 	text  string
 }
 
-// termRows wraps every terminal line to width so long output stays readable
-// instead of being cut off at the right edge. An empty logical line still
-// occupies one display row. It runs on every frame, so it walks the string
-// once and allocates only the row substrings.
 func (m Model) termRows(width int) []termRow {
 	if width < 1 {
 		width = 1
@@ -52,8 +44,6 @@ func (m Model) termRows(width int) []termRow {
 	return rows
 }
 
-// termWindow is the scroll offset of the first visible display row. While
-// following it is the bottom of the buffer.
 func (m Model) termWindow(rows, height int) int {
 	maxOffset := rows - height
 	if maxOffset < 0 {
@@ -65,13 +55,10 @@ func (m Model) termWindow(rows, height int) int {
 	return clamp(m.termScroll, 0, maxOffset)
 }
 
-// termBox is the terminal panel's current on-screen box, expand aware.
 func (m Model) termBox() box {
 	return m.layout().paneBox(PaneTerminal)
 }
 
-// onTerminalKey owns every key while the terminal panel is focused, so typing
-// a command never triggers a pane shortcut.
 func (m Model) onTerminalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	m.termNote = ""
 	switch msg.Type {
@@ -202,8 +189,6 @@ func (m Model) termDelete() Model {
 	return m
 }
 
-// termHistoryStep walks previously run commands. Going past the newest entry
-// clears the input.
 func (m Model) termHistoryStep(delta int) Model {
 	if len(m.termHistory) == 0 {
 		return m
@@ -224,7 +209,6 @@ func (m Model) termHistoryStep(delta int) Model {
 	return m
 }
 
-// saveTermTab copies the active terminal fields into its tab slot.
 func (m Model) saveTermTab() Model {
 	if m.termIndex < 0 || m.termIndex >= len(m.termTabs) {
 		return m
@@ -244,7 +228,6 @@ func (m Model) saveTermTab() Model {
 	return m
 }
 
-// loadTermTab copies a tab slot into the active terminal fields.
 func (m Model) loadTermTab(index int) Model {
 	if index < 0 || index >= len(m.termTabs) {
 		return m
@@ -287,14 +270,10 @@ func (m Model) cycleTerminalTab(delta int) Model {
 	return m.switchTerminalTab(index)
 }
 
-// terminalTabChipWidth is the cell width of the numbered tab for a 1-based
-// index: one cell of fill on each side of the number.
 func terminalTabChipWidth(index int) int {
 	return len(fmt.Sprintf("%d", index)) + 2
 }
 
-// terminalRightWidth is the width of the label at the right of the Terminal
-// title. The tab limit reserves it so a new tab never pushes the label out.
 func (m Model) terminalRightWidth() int {
 	switch {
 	case m.running && m.runTarget == targetTerminal && m.termRunIndex == m.termIndex:
@@ -305,8 +284,6 @@ func (m Model) terminalRightWidth() int {
 	return len(" $SHELL ")
 }
 
-// maxTerminalTabs is how many numbered shell tabs fit in the title beside the
-// glyph, the right label, and the + tab. A pane always allows at least one.
 func (m Model) maxTerminalTabs(width int) int {
 	avail := width - m.runGlyph(m.termState, false).width - len(" Terminal ") - m.terminalRightWidth() - 3
 	used := 0
@@ -325,8 +302,6 @@ func (m Model) maxTerminalTabs(width int) int {
 	return count
 }
 
-// terminalTabsFull reports whether another shell tab would not fit the panel
-// at this width.
 func (m Model) terminalTabsFull(width int) bool {
 	return len(m.termTabs) >= m.maxTerminalTabs(width)
 }
@@ -362,8 +337,6 @@ func (m Model) newTerminalTab() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// closeTerminalTab removes the active shell tab. The last tab is cleared
-// instead of removed, so the panel always keeps one shell.
 func (m Model) closeTerminalTab() (tea.Model, tea.Cmd) {
 	if len(m.termTabs) == 0 {
 		return m, nil
@@ -411,7 +384,6 @@ func (m Model) closeTerminalTab() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// runTerminal sends the typed line to the user's shell inside the project.
 func (m Model) runTerminal() (tea.Model, tea.Cmd) {
 	script := strings.TrimSpace(m.termInput)
 	if script == "" {
@@ -446,7 +418,6 @@ func (m Model) runTerminal() (tea.Model, tea.Cmd) {
 	return m, tea.Batch(startCmd(id, m.root, build.ShellCommand(script)), m.spinner.Tick)
 }
 
-// isClearCommand reports whether a typed command only clears the screen.
 func isClearCommand(script string) bool {
 	switch strings.TrimSpace(script) {
 	case "clear", "cls":
@@ -455,14 +426,10 @@ func isClearCommand(script string) bool {
 	return false
 }
 
-// clearsScreen reports whether process output asks the terminal to erase the
-// screen, as clear(1) and full-screen tools do.
 func clearsScreen(raw string) bool {
 	return strings.Contains(raw, "\x1b[2J") || strings.Contains(raw, "\x1b[3J")
 }
 
-// clearTail drops everything up to and including the last clear-screen
-// sequence, so text written after a clear is kept.
 func clearTail(raw string) string {
 	end := -1
 	for _, seq := range []string{"\x1b[2J", "\x1b[3J"} {
@@ -476,8 +443,6 @@ func clearTail(raw string) string {
 	return raw[end:]
 }
 
-// clearTerminal wipes the buffer of the running terminal target and resets
-// its scroll position.
 func (m Model) clearTerminal() Model {
 	m = m.clearTermSelection()
 	if m.termRunIndex >= 0 && m.termRunIndex != m.termIndex && m.termRunIndex < len(m.termTabs) {
@@ -506,7 +471,6 @@ func (m Model) appendTerm(line string) Model {
 	}
 	clean := sanitizeLine(line)
 	if line != "" && clean == "" {
-		// The command wrote nothing but control sequences, as "clear" does.
 		return m
 	}
 	if m.termRunIndex >= 0 && m.termRunIndex != m.termIndex && m.termRunIndex < len(m.termTabs) {
@@ -546,7 +510,6 @@ func (m Model) terminalPage() int {
 	return h
 }
 
-// appendRun writes process output to the buffer owned by the running target.
 func (m Model) appendRun(line string) Model {
 	switch m.runTarget {
 	case targetTerminal:
@@ -557,7 +520,6 @@ func (m Model) appendRun(line string) Model {
 	return m.appendOut(line)
 }
 
-// setRunState records a result on the running target.
 func (m Model) setRunState(state runState) Model {
 	switch m.runTarget {
 	case targetTerminal:

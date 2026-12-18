@@ -8,13 +8,8 @@ import (
 	"strings"
 )
 
-// clipboardWrite is the copy hook. Tests replace it so they never touch the
-// real clipboard.
 var clipboardWrite = copyToClipboard
 
-// copyToClipboard copies text with the platform clipboard tool, falling back
-// to the OSC52 escape when no tool exists. Over SSH only the escape can reach
-// the local clipboard, and the terminal app decides whether to honour it.
 func copyToClipboard(text string) error {
 	var candidates [][]string
 	switch runtime.GOOS {

@@ -27,8 +27,6 @@ type diffLoadedMsg struct {
 	err  error
 }
 
-// binaryVersionMsg is the version reported by the binary on disk after an
-// update command finishes.
 type binaryVersionMsg struct {
 	version string
 	err     error
@@ -96,8 +94,6 @@ func loadGitCmd(root string) tea.Cmd {
 	}
 }
 
-// checkBinaryVersionCmd runs the binary that a restart would execute, so the
-// UI can tell an actual update from a package manager that did nothing.
 func checkBinaryVersionCmd(path string) tea.Cmd {
 	return func() tea.Msg {
 		version, err := upd.InstalledVersion(path)

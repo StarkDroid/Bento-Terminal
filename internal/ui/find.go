@@ -8,14 +8,12 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-// findMatch is one occurrence of the find text, in rune columns of a line.
 type findMatch struct {
 	line  int
 	start int
 	end   int
 }
 
-// findInLines returns every case-insensitive, non-overlapping occurrence.
 func findInLines(lines []string, query string) []findMatch {
 	q := []rune(query)
 	if len(q) == 0 {
@@ -36,7 +34,6 @@ func findInLines(lines []string, query string) []findMatch {
 	return out
 }
 
-// openFind shows the find bar over a text file.
 func (m Model) openFind() Model {
 	if m.previewKind != previewFile || !m.previewNumbered {
 		return m
@@ -50,8 +47,6 @@ func (m Model) openFind() Model {
 	return m.reflowPreview(false)
 }
 
-// closeFind hides the bar and drops the match highlights, leaving the caret
-// where the current match was.
 func (m Model) closeFind() Model {
 	m.findOpen = false
 	m.findInput = ""
@@ -101,8 +96,6 @@ func (m *Model) findCaret(delta int) {
 	m.findCursor = clamp(m.findCursor+delta, 0, len([]rune(m.findInput)))
 }
 
-// updateFindInput recomputes matches from the current preview buffer and jumps
-// to the first one.
 func (m Model) updateFindInput(text string, caret int) Model {
 	m.findInput = text
 	m.findCursor = caret
@@ -114,7 +107,6 @@ func (m Model) updateFindInput(text string, caret int) Model {
 	return m.reflowPreview(false)
 }
 
-// findStep moves through matches with wrap-around.
 func (m Model) findStep(delta int) Model {
 	if len(m.findMatches) == 0 {
 		return m
@@ -122,7 +114,6 @@ func (m Model) findStep(delta int) Model {
 	return m.jumpToFind(m.findIndex + delta)
 }
 
-// jumpToFind moves the caret to a match and unfolds the block hiding it.
 func (m Model) jumpToFind(index int) Model {
 	n := len(m.findMatches)
 	if n == 0 {
@@ -142,7 +133,6 @@ func (m Model) jumpToFind(index int) Model {
 	return m.scrollPreview()
 }
 
-// findRow is the one-line find prompt drawn above the code.
 func (m Model) findRow(width int) string {
 	if width < 1 {
 		return ""
@@ -154,7 +144,6 @@ func (m Model) findRow(width int) string {
 	return searchInputWithRight(" > ", m.findInput, m.findCursor, width, colorSelectDim, count)
 }
 
-// searchInputWithRight draws a prompt and caret, then a right-aligned label.
 func searchInputWithRight(prefix, text string, cursor, width int, bg lipgloss.TerminalColor, right string) string {
 	if width < 1 {
 		return ""

@@ -83,8 +83,6 @@ func (m Model) onUpdateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// startUpdate runs the install-specific update command in the Terminal pane.
-// The command is visible and cancellable like any other terminal command.
 func (m Model) startUpdate() (tea.Model, tea.Cmd) {
 	if !m.updateAvailable() {
 		return m, nil
@@ -108,8 +106,6 @@ func (m Model) startUpdate() (tea.Model, tea.Cmd) {
 	return mm, cmd
 }
 
-// updateBadge is the status-bar badge. The u key is part of the badge so it
-// only appears while an update is waiting.
 func (m Model) updateStartFailed() Model {
 	if m.runTarget == targetTerminal && m.updateRunning {
 		m.updateRunning = false
@@ -286,9 +282,6 @@ const (
 	restartLaterButtonID = "restart-later"
 )
 
-// onBinaryVersion decides whether an update really landed. A package manager
-// can exit zero without changing anything (a stale tap or bucket), so the UI
-// checks the binary that a restart would run before offering one.
 func (m Model) onBinaryVersion(msg binaryVersionMsg) (tea.Model, tea.Cmd) {
 	if !m.updateVerifying {
 		return m, nil
@@ -463,8 +456,6 @@ func (m Model) onRestartMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// restartBento stops the TUI; main re-executes the binary on disk so the new
-// release starts in the same project.
 func (m Model) restartBento() (tea.Model, tea.Cmd) {
 	m.restartOpen = false
 	m.restartPending = true
@@ -473,6 +464,4 @@ func (m Model) restartBento() (tea.Model, tea.Cmd) {
 	return m, tea.Quit
 }
 
-// RestartRequested reports whether main should re-exec the binary after the
-// TUI exits.
 func (m Model) RestartRequested() bool { return m.restartPending }

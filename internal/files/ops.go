@@ -9,25 +9,18 @@ import (
 	"strings"
 )
 
-// Rename moves a file or directory to a new project-relative path.
 func Rename(root, from, to string) (string, error) {
 	return transfer(root, from, to, false)
 }
 
-// Move moves a file or directory to a new project-relative path. It is the
-// same filesystem operation as Rename; the two exist so the interface can use
-// the word that fits the prompt.
 func Move(root, from, to string) (string, error) {
 	return transfer(root, from, to, false)
 }
 
-// Copy duplicates a file or directory at a new project-relative path. Directories
-// are copied recursively.
 func Copy(root, from, to string) (string, error) {
 	return transfer(root, from, to, true)
 }
 
-// Remove deletes a file or directory at a project-relative path.
 func Remove(root, rel string) (string, error) {
 	abs, clean, err := resolve(root, rel)
 	if err != nil {
@@ -39,9 +32,6 @@ func Remove(root, rel string) (string, error) {
 	return clean, nil
 }
 
-// transfer is the shared body of Rename, Move, and Copy. It refuses to
-// overwrite an existing destination and to copy or move a directory into
-// itself.
 func transfer(root, from, to string, duplicate bool) (string, error) {
 	srcAbs, srcRel, err := resolve(root, from)
 	if err != nil {
@@ -79,8 +69,6 @@ func transfer(root, from, to string, duplicate bool) (string, error) {
 	return dstRel, nil
 }
 
-// copyPath writes src to dst. Directories are recreated and walked; symlinks
-// are recreated with the same target rather than followed.
 func copyPath(src, dst string, info os.FileInfo) error {
 	switch {
 	case info.Mode()&os.ModeSymlink != 0:
@@ -124,7 +112,6 @@ func copyPath(src, dst string, info os.FileInfo) error {
 	return out.Close()
 }
 
-// within reports whether path is dir itself or sits under it.
 func within(path, dir string) bool {
 	rel, err := filepath.Rel(dir, path)
 	if err != nil {
