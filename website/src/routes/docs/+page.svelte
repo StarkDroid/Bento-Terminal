@@ -274,7 +274,7 @@ go build -o bento.exe ./cmd/bento
 						<table>
 							<tbody>
 								<tr><th><kbd>tab</kbd> <kbd>shift+tab</kbd></th><td>Next or previous box</td></tr>
-								<tr><th><kbd>1</kbd>–<kbd>6</kbd> <kbd>ctrl+x</kbd> <kbd>1</kbd>–<kbd>6</kbd></th><td>Jump straight to Main, AI, Files, History, Build, or Terminal; the chord works while typing</td></tr>
+								<tr><th><kbd>ctrl+x</kbd> <kbd>1</kbd>–<kbd>6</kbd></th><td>Jump straight to Main, AI, Files, History, Build, or Terminal; bare numbers do the same in panes without a text input</td></tr>
 								<tr><th><kbd>ctrl+z</kbd></th><td>Zoom the focused box, or restore the layout</td></tr>
 								<tr><th><kbd>ctrl+p</kbd></th><td>Find a file in the project</td></tr>
 								<tr><th><kbd>ctrl+f</kbd></th><td>Find in the open file</td></tr>
