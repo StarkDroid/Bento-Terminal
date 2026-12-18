@@ -275,7 +275,7 @@ go build -o bento.exe ./cmd/bento
 							<tbody>
 								<tr><th><kbd>tab</kbd> <kbd>shift+tab</kbd></th><td>Next or previous box</td></tr>
 								<tr><th><kbd>ctrl+x</kbd> <kbd>1</kbd>–<kbd>6</kbd></th><td>Jump straight to Main, AI, Files, History, Build, or Terminal; bare numbers do the same in panes without a text input</td></tr>
-								<tr><th><kbd>ctrl+z</kbd></th><td>Zoom the focused box, or restore the layout</td></tr>
+								<tr><th><kbd>ctrl+z</kbd></th><td>Expand the focused box, or restore the layout</td></tr>
 								<tr><th><kbd>ctrl+p</kbd></th><td>Find a file in the project</td></tr>
 								<tr><th><kbd>ctrl+f</kbd></th><td>Find in the open file</td></tr>
 								<tr><th><kbd>ctrl+a</kbd></th><td>Open or close the AI panel</td></tr>
@@ -335,7 +335,7 @@ go build -o bento.exe ./cmd/bento
 								<tr><th>drag</th><td>Select output; releasing copies it</td></tr>
 								<tr><th>double click</th><td>Select and copy the word under the pointer</td></tr>
 								<tr><th><kbd>ctrl+g</kbd></th><td>Send the selection or last command block to the AI agent</td></tr>
-								<tr><th><kbd>ctrl+z</kbd></th><td>Zoom the Terminal box</td></tr>
+								<tr><th><kbd>ctrl+z</kbd></th><td>Expand the Terminal box</td></tr>
 								<tr><th><kbd>esc</kbd></th><td>Clear, then back to Build</td></tr>
 							</tbody>
 						</table>
@@ -359,10 +359,9 @@ go build -o bento.exe ./cmd/bento
 				<p class="muted">
 					While an agent session runs, keys go to the agent. <kbd>tab</kbd>,
 					<kbd>shift+tab</kbd>, <kbd>ctrl+x</kbd> then <kbd>1</kbd>–<kbd>6</kbd>, <kbd>ctrl+z</kbd>,
-					and <kbd>ctrl+a</kbd> still leave or zoom
-					the panel, so you can switch boxes without the mouse; bare numbers reach the agent
-					instead. <kbd>ctrl+\</kbd> detaches and gives
-					Bento every key back. Dragging over the agent's screen selects text with cell
+					and <kbd>ctrl+a</kbd> still belong to Bento, so you can switch boxes or expand the panel
+					without the mouse; bare numbers reach the agent
+					instead. <kbd>ctrl+\</kbd> detaches and gives					Bento every key back. Dragging over the agent's screen selects text with cell
 					precision and copies it on release, and a double click copies the word under the
 					pointer. Clicking inside the agent's screen is forwarded to it when the
 					agent asked for mouse reporting.
@@ -546,7 +545,7 @@ UU  unmerged</pre>
 					draws its own interface and keeps working the way it does in a normal terminal. Keys go
 					to the agent while the panel is focused, but the pane shortcuts still work:
 					<kbd>tab</kbd>, <kbd>shift+tab</kbd>, <kbd>ctrl+x</kbd> then <kbd>1</kbd>–<kbd>6</kbd>,
-					<kbd>ctrl+z</kbd> to zoom, and
+					<kbd>ctrl+z</kbd> to expand, and
 					<kbd>ctrl+a</kbd> leave the panel, so the mouse is never required. <kbd>ctrl+\</kbd>
 					detaches: the session closes, Bento's footer comes back, and <kbd>q</kbd> quits again. The
 					status bar shows the agent and the detach hint while a session runs.
@@ -576,9 +575,9 @@ UU  unmerged</pre>
 				<p>
 					Click a box or a tab label to focus and switch; a click in Main puts the caret on that
 					line and toggles a fold marker. The wheel scrolls the box under the pointer.
-					<kbd>ctrl+z</kbd> zooms the focused box to the whole screen, and a double click on a
-					box's title bar does the same; <kbd>tab</kbd> keeps cycling boxes while zoomed, and the
-					zoom follows. Focus starts
+					<kbd>ctrl+z</kbd> expands the focused box to the whole screen, and a double click on a
+					box's title bar does the same; <kbd>tab</kbd> keeps cycling boxes while expanded, and the
+					expanded pane follows. Focus starts
 					on Files, <kbd>tab</kbd> cycles the boxes, and the window needs at least 72 × 22 cells.
 					The AI panel joins the cycle only while it is open.
 				</p>

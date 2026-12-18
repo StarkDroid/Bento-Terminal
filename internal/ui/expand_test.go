@@ -10,29 +10,29 @@ import (
 	"github.com/hinshun/vt10x"
 )
 
-func TestCtrlZZoomsFocusedPane(t *testing.T) {
+func TestCtrlZExpandsFocusedPane(t *testing.T) {
 	m, _ := previewSample(t)
 	m.width, m.height = 120, 32
 	m.focus = PaneFiles
 
 	m = press(t, m, "ctrl+z")
-	if !m.zoomed {
-		t.Fatal("ctrl+z should zoom the focused pane")
+	if !m.expanded {
+		t.Fatal("ctrl+z should expand the focused pane")
 	}
 	view := m.View()
 	if w, h := lipgloss.Width(view), lipgloss.Height(view); w != 120 || h != 32 {
-		t.Fatalf("zoomed view is %dx%d", w, h)
+		t.Fatalf("expanded view is %dx%d", w, h)
 	}
 	plain := stripANSI(view)
 	if !strings.Contains(plain, "≡ Files") {
-		t.Fatalf("zoomed view should show the files pane\n%s", plain)
+		t.Fatalf("expanded view should show the files pane\n%s", plain)
 	}
 	if strings.Contains(plain, "Terminal") || strings.Contains(plain, "History") {
-		t.Fatalf("zoomed view should hide the other panes\n%s", plain)
+		t.Fatalf("expanded view should hide the other panes\n%s", plain)
 	}
 
 	m = press(t, m, "ctrl+z")
-	if m.zoomed {
+	if m.expanded {
 		t.Fatal("ctrl+z should restore the dashboard")
 	}
 	if plain := stripANSI(m.View()); !strings.Contains(plain, "Terminal") || !strings.Contains(plain, "History") {
@@ -40,39 +40,39 @@ func TestCtrlZZoomsFocusedPane(t *testing.T) {
 	}
 }
 
-func TestZoomFollowsFocus(t *testing.T) {
+func TestExpandFollowsFocus(t *testing.T) {
 	m, _ := previewSample(t)
 	m.width, m.height = 120, 32
 	m.focus = PaneFiles
 	m = press(t, m, "ctrl+z")
 	m = press(t, m, "tab")
-	if !m.zoomed {
-		t.Fatal("changing focus should keep the zoom")
+	if !m.expanded {
+		t.Fatal("changing focus should keep the expand")
 	}
 	if m.focus != PaneHistory {
 		t.Fatalf("tab should move focus, got %d", m.focus)
 	}
 	plain := stripANSI(m.View())
 	if !strings.Contains(plain, "History") || strings.Contains(plain, "≡ Files") {
-		t.Fatalf("the zoomed pane should be History\n%s", plain)
+		t.Fatalf("the expanded pane should be History\n%s", plain)
 	}
 }
 
-func TestZoomFromTerminalKeepsInput(t *testing.T) {
+func TestExpandFromTerminalKeepsInput(t *testing.T) {
 	m, _ := previewSample(t)
 	m.width, m.height = 120, 32
 	m.focus = PaneTerminal
 	m.termInput = "echo hi"
 	m = press(t, m, "ctrl+z")
-	if !m.zoomed || m.termInput != "echo hi" {
-		t.Fatalf("zoomed=%v input=%q", m.zoomed, m.termInput)
+	if !m.expanded || m.termInput != "echo hi" {
+		t.Fatalf("expanded=%v input=%q", m.expanded, m.termInput)
 	}
 	if !strings.Contains(stripANSI(m.View()), "echo hi") {
-		t.Fatal("the prompt should survive the zoom")
+		t.Fatal("the prompt should survive the expand")
 	}
 }
 
-func TestDoubleClickTitleZooms(t *testing.T) {
+func TestDoubleClickTitleExpands(t *testing.T) {
 	m, _ := previewSample(t)
 	m.width, m.height = 120, 32
 	lay := m.layout()
@@ -84,18 +84,18 @@ func TestDoubleClickTitleZooms(t *testing.T) {
 	}
 	next, _ := m.Update(click)
 	m = next.(Model)
-	if m.zoomed {
-		t.Fatal("one click should not zoom")
+	if m.expanded {
+		t.Fatal("one click should not expand")
 	}
 	next, _ = m.Update(click)
 	m = next.(Model)
-	if !m.zoomed || m.focus != PaneFiles {
-		t.Fatalf("double click should zoom the files pane, zoomed=%v focus=%d", m.zoomed, m.focus)
+	if !m.expanded || m.focus != PaneFiles {
+		t.Fatalf("double click should expand the files pane, expanded=%v focus=%d", m.expanded, m.focus)
 	}
 	next, _ = m.Update(click)
 	m = next.(Model)
-	if m.zoomed {
-		t.Fatal("a double click while zoomed should restore the dashboard")
+	if m.expanded {
+		t.Fatal("a double click while expanded should restore the dashboard")
 	}
 }
 
@@ -115,7 +115,7 @@ func TestDoubleClickExpires(t *testing.T) {
 	}
 }
 
-func TestZoomResizesAISession(t *testing.T) {
+func TestExpandResizesAISession(t *testing.T) {
 	m, _ := previewSample(t)
 	m.width, m.height = 120, 32
 	m.aiOpen = true
@@ -124,36 +124,36 @@ func TestZoomResizesAISession(t *testing.T) {
 	m.aiSession = fake
 	m.aiCols, m.aiScreenH = 40, 10
 
-	m = m.toggleZoom()
-	if !m.zoomed {
-		t.Fatal("expected zoom")
+	m = m.toggleExpand()
+	if !m.expanded {
+		t.Fatal("expected expand")
 	}
 	if fake.lastW != 118 || fake.lastH != 28 {
 		t.Fatalf("agent should fill the screen, resized to %dx%d", fake.lastW, fake.lastH)
 	}
-	m = m.toggleZoom()
+	m = m.toggleExpand()
 	if fake.lastW != 37 || fake.lastH != 17 {
 		t.Fatalf("agent should return to its panel, resized to %dx%d", fake.lastW, fake.lastH)
 	}
 }
 
-func TestZoomLayoutMapping(t *testing.T) {
-	l := computeLayout(100, 32).withZoom(PaneFiles, 100, 32)
+func TestExpandLayoutMapping(t *testing.T) {
+	l := computeLayout(100, 32).withExpand(PaneFiles, 100, 32)
 	if b := l.paneBox(PaneFiles); b.W != 100 || b.H != 31 {
-		t.Fatalf("zoom box %+v", b)
+		t.Fatalf("expand box %+v", b)
 	}
 	if b := l.paneBox(PaneMain); b.W != 0 {
 		t.Fatalf("hidden pane should have no box: %+v", b)
 	}
 	if p, ok := paneAt(l, 50, 10, false); !ok || p != PaneFiles {
-		t.Fatalf("every cell belongs to the zoomed pane, got %d %v", p, ok)
+		t.Fatalf("every cell belongs to the expanded pane, got %d %v", p, ok)
 	}
 	if _, ok := paneAt(l, 50, 31, false); ok {
-		t.Fatal("the status bar is not part of the zoomed pane")
+		t.Fatal("the status bar is not part of the expanded pane")
 	}
 
-	ai := computeLayout(100, 32).withZoom(PaneAI, 100, 32)
+	ai := computeLayout(100, 32).withExpand(PaneAI, 100, 32)
 	if previewW, aiW := ai.MainSplit(); previewW != 0 || aiW != 100 {
-		t.Fatalf("zoomed AI split %d %d", previewW, aiW)
+		t.Fatalf("expanded AI split %d %d", previewW, aiW)
 	}
 }

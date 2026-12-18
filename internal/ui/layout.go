@@ -14,10 +14,10 @@ type layout struct {
 	Status   box
 	OK       bool
 
-	// Zoom is the pane that fills the screen, valid while Zoomed is true.
-	Zoom    Pane
-	ZoomBox box
-	Zoomed  bool
+	// Expand is the pane that fills the screen, valid while Expanded is true.
+	Expand    Pane
+	ExpandBox box
+	Expanded  bool
 }
 
 func computeLayout(width, height int) layout {
@@ -83,19 +83,19 @@ func computeLayout(width, height int) layout {
 	return l
 }
 
-// layout is the geometry for the current window. While a pane is zoomed it
+// layout is the geometry for the current window. While a pane is expanded it
 // takes the whole screen above the status bar.
 func (m Model) layout() layout {
 	l := computeLayout(m.width, m.height)
-	if m.zoomed {
-		return l.withZoom(m.focus, m.width, m.height)
+	if m.expanded {
+		return l.withExpand(m.focus, m.width, m.height)
 	}
 	return l
 }
 
-// withZoom marks l as zoomed on p. The zoomed pane covers the full width and
+// withExpand marks l as expanded on p. The expanded pane covers the full width and
 // every row above the status bar.
-func (l layout) withZoom(p Pane, width, height int) layout {
+func (l layout) withExpand(p Pane, width, height int) layout {
 	if !l.OK {
 		return l
 	}
@@ -103,18 +103,18 @@ func (l layout) withZoom(p Pane, width, height int) layout {
 	if h < 1 {
 		h = 1
 	}
-	l.Zoomed = true
-	l.Zoom = p
-	l.ZoomBox = box{W: width, H: h}
+	l.Expanded = true
+	l.Expand = p
+	l.ExpandBox = box{W: width, H: h}
 	return l
 }
 
-// paneBox is the screen box a pane draws in. While zoomed, only the focused
+// paneBox is the screen box a pane draws in. While expanded, only the focused
 // pane has a box.
 func (l layout) paneBox(p Pane) box {
-	if l.Zoomed {
-		if p == l.Zoom {
-			return l.ZoomBox
+	if l.Expanded {
+		if p == l.Expand {
+			return l.ExpandBox
 		}
 		return box{}
 	}
@@ -135,7 +135,7 @@ func (l layout) paneBox(p Pane) box {
 
 // paneLeft is the screen column of the pane's left border.
 func (l layout) paneLeft(p Pane) int {
-	if l.Zoomed {
+	if l.Expanded {
 		return 0
 	}
 	switch p {
@@ -152,7 +152,7 @@ func (l layout) paneLeft(p Pane) int {
 
 // paneTop is the screen row of the pane's top border.
 func (l layout) paneTop(p Pane) int {
-	if l.Zoomed {
+	if l.Expanded {
 		return 0
 	}
 	switch p {
@@ -164,7 +164,7 @@ func (l layout) paneTop(p Pane) int {
 
 // bodyTop is the first content row of a pane, after its border and title.
 func (l layout) bodyTop(p Pane) int {
-	if l.Zoomed {
+	if l.Expanded {
 		return 2
 	}
 	switch p {
@@ -182,14 +182,14 @@ func (l layout) bodyTop(p Pane) int {
 
 // MainSplit divides the main box into the file preview and the AI panel. The
 // two halves differ by at most one cell because of the gap between them, and
-// the AI panel takes the extra cell when the main box is even. While zoomed,
+// the AI panel takes the extra cell when the main box is even. While expanded,
 // the focused half takes the whole box.
 func (l layout) MainSplit() (previewW, aiW int) {
-	if l.Zoomed {
-		if l.Zoom == PaneAI {
-			return 0, l.ZoomBox.W
+	if l.Expanded {
+		if l.Expand == PaneAI {
+			return 0, l.ExpandBox.W
 		}
-		return l.ZoomBox.W, 0
+		return l.ExpandBox.W, 0
 	}
 	aiW = l.Main.W / 2
 	previewW = l.Main.W - 1 - aiW
@@ -214,9 +214,9 @@ func (l layout) TerminalBodyTop() int { return l.Main.H + 1 + 2 }
 // paneAt maps a screen cell to the pane that owns it. Gaps and the status bar
 // return false.
 func paneAt(l layout, x, y int, aiOpen bool) (Pane, bool) {
-	if l.Zoomed {
-		if x >= 0 && x < l.ZoomBox.W && y >= 0 && y < l.ZoomBox.H {
-			return l.Zoom, true
+	if l.Expanded {
+		if x >= 0 && x < l.ExpandBox.W && y >= 0 && y < l.ExpandBox.H {
+			return l.Expand, true
 		}
 		return 0, false
 	}

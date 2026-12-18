@@ -68,7 +68,7 @@ func TestCtrlXEscCancels(t *testing.T) {
 	}
 }
 
-func TestCtrlZZoomsAgentSession(t *testing.T) {
+func TestCtrlZExpandsAgentSession(t *testing.T) {
 	m, _ := previewSample(t)
 	m.width, m.height = 120, 32
 	m.aiOpen = true
@@ -79,8 +79,8 @@ func TestCtrlZZoomsAgentSession(t *testing.T) {
 	m.aiCols, m.aiScreenH = 40, 10
 
 	m = press(t, m, "ctrl+z")
-	if !m.zoomed {
-		t.Fatal("ctrl+z should zoom the AI panel instead of reaching the agent")
+	if !m.expanded {
+		t.Fatal("ctrl+z should expand the AI panel instead of reaching the agent")
 	}
 	if fake.written.Len() != 0 {
 		t.Fatalf("ctrl+z should not reach the agent: %q", fake.written.String())

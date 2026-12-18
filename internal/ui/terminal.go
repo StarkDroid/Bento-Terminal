@@ -65,7 +65,7 @@ func (m Model) termWindow(rows, height int) int {
 	return clamp(m.termScroll, 0, maxOffset)
 }
 
-// termBox is the terminal panel's current on-screen box, zoom aware.
+// termBox is the terminal panel's current on-screen box, expand aware.
 func (m Model) termBox() box {
 	return m.layout().paneBox(PaneTerminal)
 }
@@ -107,7 +107,7 @@ func (m Model) onTerminalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyCtrlT:
 		return m.newTerminalTab()
 	case tea.KeyCtrlZ:
-		return m.toggleZoom(), nil
+		return m.toggleExpand(), nil
 	case tea.KeyCtrlG:
 		return m.sendTermToAI()
 	case tea.KeyCtrlW:

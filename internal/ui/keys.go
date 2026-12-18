@@ -5,7 +5,7 @@ import "github.com/charmbracelet/bubbles/key"
 type keyMap struct {
 	Next      key.Binding
 	Prev      key.Binding
-	Zoom      key.Binding
+	Expand    key.Binding
 	Up        key.Binding
 	Down      key.Binding
 	Left      key.Binding
@@ -48,7 +48,7 @@ func newKeys() keyMap {
 	return keyMap{
 		Next:      key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "next pane")),
 		Prev:      key.NewBinding(key.WithKeys("shift+tab"), key.WithHelp("shift+tab", "previous pane")),
-		Zoom:      key.NewBinding(key.WithKeys("ctrl+z"), key.WithHelp("ctrl+z", "zoom pane")),
+		Expand:    key.NewBinding(key.WithKeys("ctrl+z"), key.WithHelp("ctrl+z", "expand pane")),
 		Up:        key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("↑/k", "move up")),
 		Down:      key.NewBinding(key.WithKeys("down", "j"), key.WithHelp("↓/j", "move down")),
 		Left:      key.NewBinding(key.WithKeys("left", "h"), key.WithHelp("←/h", "left")),

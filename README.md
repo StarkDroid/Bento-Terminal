@@ -119,7 +119,7 @@ Recent projects and per-project positions live in
 - **Coding agents.** `ctrl+a` lists Claude Code, OpenCode, Gemini CLI, Codex CLI, Copilot, Crush, Aider, and Cursor; install one or start it beside the preview.
 
 - **Jump straight there.** `1`–`6` focus Main, AI, Files, History, Build, and Terminal; `ctrl+x` then a number does the same while you are typing in the terminal, an agent session, or the editor, and `tab` still walks the layout.
-- **Zoom a box.** `ctrl+z`, or a double click on a box's title bar, fills the screen with the focused box; the zoom follows focus and the same keys restore the layout.
+- **Expand a box.** `ctrl+z`, or a double click on a box's title bar, fills the screen with the focused box; it follows focus, and the same keys restore the layout.
 - **Find fast.** `ctrl+p` filters the project's files; `ctrl+f` searches the open file.
 - **Pick up where you left off.** Bento remembers recent projects, reopens the file you were reading, and keeps its caret and scroll.
 

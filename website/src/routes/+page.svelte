@@ -79,8 +79,8 @@
 				<dd>Install and run a coding agent beside the preview, with its own keys, mouse, and terminal.</dd>
 			</div>
 			<div class="feature">
-				<dt>Zoom</dt>
-				<dd>ctrl+z, or a double click on a box's title, gives any pane the whole screen; the zoom follows focus and restores in place.</dd>
+				<dt>Expand</dt>
+				<dd>ctrl+z, or a double click on a box's title, gives any pane the whole screen; it follows focus and restores in place.</dd>
 			</div>
 		</dl>
 	</section>

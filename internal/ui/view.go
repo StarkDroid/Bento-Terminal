@@ -46,8 +46,8 @@ func (m Model) View() string {
 	if !lay.OK {
 		return m.tooSmall()
 	}
-	if lay.Zoomed {
-		return lipgloss.JoinVertical(lipgloss.Left, m.zoomedView(lay.ZoomBox), m.renderStatus(lay.Status.W))
+	if lay.Expanded {
+		return lipgloss.JoinVertical(lipgloss.Left, m.expandedView(lay.ExpandBox), m.renderStatus(lay.Status.W))
 	}
 	previewW, aiW := lay.Main.W, 0
 	if m.aiOpen {
@@ -73,8 +73,8 @@ func (m Model) View() string {
 	return lipgloss.JoinVertical(lipgloss.Left, top, gapRow(m.width), bottom, m.renderStatus(lay.Status.W))
 }
 
-// zoomedView draws only the focused pane, filling the whole zoom box.
-func (m Model) zoomedView(b box) string {
+// expandedView draws only the focused pane, filling the whole expand box.
+func (m Model) expandedView(b box) string {
 	switch m.focus {
 	case PaneMain:
 		return m.renderMain(b.W, b.H)

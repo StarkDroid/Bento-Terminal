@@ -13,7 +13,7 @@ type actionID int
 const (
 	actNext actionID = iota
 	actPrev
-	actZoom
+	actExpand
 	actKeys
 	actSettings
 	actUpdate
@@ -267,7 +267,7 @@ func (m Model) globalActions() []action {
 	list := []action{
 		{actNext, m.keys.Next, "focus next pane"},
 		{actPrev, m.keys.Prev, "focus previous pane"},
-		{actZoom, m.keys.Zoom, "zoom the focused pane"},
+		{actExpand, m.keys.Expand, "expand the focused pane"},
 		{actKeys, m.keys.Help, "command list for this pane"},
 		{actSettings, m.keys.Settings, "settings and about"},
 		{actFindFile, m.keys.FindFile, "find a file in the project"},
@@ -317,8 +317,8 @@ func (m Model) runAction(id actionID) (tea.Model, tea.Cmd) {
 	case actPrev:
 		m.focus = m.nextPane(-1)
 		return m.reflowPreview(false), nil
-	case actZoom:
-		return m.toggleZoom(), nil
+	case actExpand:
+		return m.toggleExpand(), nil
 	case actKeys:
 		return m.openPalette(), nil
 	case actSettings:

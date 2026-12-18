@@ -127,11 +127,11 @@ func (m Model) aiSessionSize() (int, int) {
 		return 80, 24
 	}
 	var w, h int
-	if lay.Zoomed {
-		if lay.Zoom != PaneAI {
+	if lay.Expanded {
+		if lay.Expand != PaneAI {
 			return max(1, m.aiCols), max(1, m.aiScreenH)
 		}
-		w, h = lay.ZoomBox.W-2, lay.ZoomBox.H-3
+		w, h = lay.ExpandBox.W-2, lay.ExpandBox.H-3
 	} else {
 		_, aiW := lay.MainSplit()
 		w, h = aiW-2, lay.Main.H-3

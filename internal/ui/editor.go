@@ -117,7 +117,7 @@ func (m Model) onEditorKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	case tea.KeyCtrlS:
 		return m.savePreview()
 	case tea.KeyCtrlZ:
-		return m.toggleZoom(), nil
+		return m.toggleExpand(), nil
 	case tea.KeyEsc:
 		return m.leaveEditing(), nil
 	case tea.KeyUp:

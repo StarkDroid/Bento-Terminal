@@ -33,9 +33,9 @@ func (m Model) isDoubleClick(p Pane, x, y int) bool {
 	return c.pane == p && c.x == x && c.y == y && !c.at.IsZero() && time.Since(c.at) < doubleClickWindow
 }
 
-// toggleZoom maximizes the focused pane or restores the dashboard.
-func (m Model) toggleZoom() Model {
-	m.zoomed = !m.zoomed
+// toggleExpand maximizes the focused pane or restores the dashboard.
+func (m Model) toggleExpand() Model {
+	m.expanded = !m.expanded
 	m.termNote = ""
 	return m.reflowPreview(false)
 }
@@ -196,8 +196,8 @@ func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if key.Matches(msg, m.keys.ToggleAI) {
 			return m.toggleAI()
 		}
-		if key.Matches(msg, m.keys.Zoom) {
-			return m.toggleZoom(), nil
+		if key.Matches(msg, m.keys.Expand) {
+			return m.toggleExpand(), nil
 		}
 		return m.onAISessionKey(msg)
 	}
@@ -268,7 +268,7 @@ func (m Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 		m.lastClick = clickStamp{at: time.Now(), x: msg.X, y: msg.Y, pane: pane}
 		if double && (msg.Y == lay.bodyTop(pane)-1 || msg.Y == lay.paneTop(pane)) {
 			m.focus = pane
-			return m.toggleZoom(), nil
+			return m.toggleExpand(), nil
 		}
 		// A double click inside a pane body picks the word under the pointer.
 		if double && msg.Y >= lay.bodyTop(pane) {
@@ -1066,7 +1066,7 @@ func (m Model) syncSizes() Model {
 		m.preview.SetYOffset(m.restoreScroll)
 		m.restoreScrollSet = false
 	}
-	if m.aiSession != nil && (!lay.Zoomed || lay.Zoom == PaneAI) {
+	if m.aiSession != nil && (!lay.Expanded || lay.Expand == PaneAI) {
 		w, h := m.aiSessionSize()
 		if w != m.aiCols || h != m.aiScreenH {
 			_ = m.aiSession.Resize(w, h)

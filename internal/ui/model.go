@@ -93,7 +93,7 @@ type Model struct {
 	root          string
 	width, height int
 	focus         Pane
-	zoomed        bool
+	expanded      bool
 	panePending   bool
 	lastClick     clickStamp
 	paletteOpen   bool
