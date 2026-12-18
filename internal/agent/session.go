@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"bytes"
 	"io"
 	"os"
 	"sync"
@@ -17,9 +18,19 @@ type Session struct {
 	emu      vt10x.Terminal
 	onExit   func(error)
 
+	pasteMu sync.Mutex
+	paste   bool
+
 	closeOnce sync.Once
 	detached  atomic.Bool
 }
+
+// Bracketed paste markers appear in the agent's output when it turns the
+// mode on or off.
+const (
+	bracketedPasteOn  = "\x1b[?2004h"
+	bracketedPasteOff = "\x1b[?2004l"
+)
 
 // processSpec is one agent launch, handed to the platform-specific starter.
 type processSpec struct {
@@ -83,9 +94,17 @@ func sessionEnv() []string {
 func (s *Session) read(onOutput func()) {
 	buf := make([]byte, 32*1024)
 	var pending []byte
+	// scan keeps the tail of the previous read so a paste-mode sequence
+	// split across two reads is still recognized.
+	var scan []byte
 	for {
 		n, err := s.proc.Read(buf)
 		if n > 0 {
+			scan = append(scan, buf[:n]...)
+			s.applyPasteModes(scan)
+			if len(scan) > 16 {
+				scan = append(scan[:0], scan[len(scan)-16:]...)
+			}
 			pending = append(pending, buf[:n]...)
 			written, _ := s.emu.Write(pending)
 			if written < 0 {
@@ -156,6 +175,31 @@ func (s *Session) Provider() Provider {
 		return Provider{}
 	}
 	return s.provider
+}
+
+// applyPasteModes tracks whether the agent enabled bracketed paste. data is a
+// window that keeps the tail of the previous read, so the last marker wins.
+func (s *Session) applyPasteModes(data []byte) {
+	on := bytes.LastIndex(data, []byte(bracketedPasteOn))
+	off := bytes.LastIndex(data, []byte(bracketedPasteOff))
+	if on < 0 && off < 0 {
+		return
+	}
+	s.pasteMu.Lock()
+	s.paste = on > off
+	s.pasteMu.Unlock()
+}
+
+// BracketedPaste reports whether the agent asked for pasted text to be
+// wrapped in ESC[200~ ... ESC[201~, which keeps newlines from submitting
+// each line as its own prompt.
+func (s *Session) BracketedPaste() bool {
+	if s == nil {
+		return false
+	}
+	s.pasteMu.Lock()
+	defer s.pasteMu.Unlock()
+	return s.paste
 }
 
 // Close ends the process and its terminal. It is safe to call more than once

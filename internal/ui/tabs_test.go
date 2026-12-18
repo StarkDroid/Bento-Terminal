@@ -144,8 +144,11 @@ func TestTerminalPanelRunsCommands(t *testing.T) {
 		t.Fatalf("terminal state %d output %#v", m.termState, m.termLines)
 	}
 	joined := strings.Join(m.termLines, "\n")
-	if !strings.Contains(joined, "bento-term") || !strings.Contains(joined, "✓ done") {
+	if !strings.Contains(joined, "bento-term") {
 		t.Fatalf("terminal output %q", joined)
+	}
+	if strings.Contains(joined, "✓ done") {
+		t.Fatalf("the terminal should not print a done marker: %q", joined)
 	}
 	if len(m.outLines) != 0 {
 		t.Fatalf("build output should stay separate: %#v", m.outLines)

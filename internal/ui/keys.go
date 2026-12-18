@@ -5,6 +5,7 @@ import "github.com/charmbracelet/bubbles/key"
 type keyMap struct {
 	Next      key.Binding
 	Prev      key.Binding
+	Expand    key.Binding
 	Up        key.Binding
 	Down      key.Binding
 	Left      key.Binding
@@ -33,6 +34,7 @@ type keyMap struct {
 	CloseTab  key.Binding
 	NextTerm  key.Binding
 	PrevTerm  key.Binding
+	SendToAI  key.Binding
 	Rename    key.Binding
 	Delete    key.Binding
 	Copy      key.Binding
@@ -46,6 +48,7 @@ func newKeys() keyMap {
 	return keyMap{
 		Next:      key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "next pane")),
 		Prev:      key.NewBinding(key.WithKeys("shift+tab"), key.WithHelp("shift+tab", "previous pane")),
+		Expand:    key.NewBinding(key.WithKeys("ctrl+z"), key.WithHelp("ctrl+z", "expand pane")),
 		Up:        key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("↑/k", "move up")),
 		Down:      key.NewBinding(key.WithKeys("down", "j"), key.WithHelp("↓/j", "move down")),
 		Left:      key.NewBinding(key.WithKeys("left", "h"), key.WithHelp("←/h", "left")),
@@ -74,6 +77,7 @@ func newKeys() keyMap {
 		CloseTab:  key.NewBinding(key.WithKeys("ctrl+w"), key.WithHelp("ctrl+w", "close shell")),
 		NextTerm:  key.NewBinding(key.WithKeys("ctrl+right", "ctrl+n"), key.WithHelp("ctrl+→/n", "next shell")),
 		PrevTerm:  key.NewBinding(key.WithKeys("ctrl+left", "ctrl+p"), key.WithHelp("ctrl+←/p", "previous shell")),
+		SendToAI:  key.NewBinding(key.WithKeys("ctrl+g"), key.WithHelp("ctrl+g", "send to AI")),
 		Rename:    key.NewBinding(key.WithKeys("R"), key.WithHelp("R", "rename")),
 		Delete:    key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "delete")),
 		Copy:      key.NewBinding(key.WithKeys("y"), key.WithHelp("y", "copy")),

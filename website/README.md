@@ -24,6 +24,20 @@ The canonical links, `static/robots.txt`, and `static/sitemap.xml` hardcode
 `https://starkdroid.github.io/Bento-Terminal/`. Change all three together if the
 site moves to a custom domain.
 
+## Keeping the site in sync
+
+Every user-visible change ships with its website update in the same pull
+request:
+
+- New or changed keys, panes, install steps, or behaviour go into
+  `src/routes/docs/+page.svelte`: the shortcuts tables and the section that
+  describes the feature.
+- Anything worth advertising also updates the feature blurbs on
+  `src/routes/+page.svelte`.
+- When the social preview stops matching the app, regenerate `assets/og.png`
+  (the command is in the header of `assets/og.html`) and copy it to
+  `static/og.png`.
+
 ## Analytics
 
 The website uses [GoatCounter](https://www.goatcounter.com/) for aggregate,

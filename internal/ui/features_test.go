@@ -283,7 +283,7 @@ func TestMouseSelectsFile(t *testing.T) {
 	}
 	lay := computeLayout(m.width, m.height)
 	x := lay.Main.W + 3
-	y := lay.FilesBodyTop() + row - m.fileScroll
+	y := lay.FilesBodyTop() + row - m.fileWindow(len(m.tree.Rows()), m.fileBodyHeight())
 	next, _ := m.Update(tea.MouseMsg{X: x, Y: y, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft})
 	m = next.(Model)
 	if m.focus != PaneFiles {

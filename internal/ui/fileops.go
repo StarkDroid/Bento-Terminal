@@ -154,7 +154,6 @@ func (m Model) afterFileOp(src, dst string) Model {
 		if m.fileCursor < 0 {
 			m.fileCursor = 0
 		}
-		m.fileScroll = ensure(m.fileCursor, m.fileScroll, m.filePage())
 	}
 	m.focus = PaneFiles
 	return m

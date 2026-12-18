@@ -56,13 +56,30 @@ func (m Model) jumpPane(p Pane) (tea.Model, tea.Cmd) {
 	return m.reflowPreview(false), nil
 }
 
-// paneJump matches a number key against the direct pane shortcuts. It is used
-// while an agent owns the AI panel, where the normal action list never runs.
-func paneJump(msg tea.KeyMsg) (action, bool) {
+// altPaneJump matches alt+1 … alt+6, a second way to jump panes while a text
+// input owns the keyboard. It only arrives where the terminal sends the meta
+// key.
+func altPaneJump(msg tea.KeyMsg) (action, bool) {
+	if !msg.Alt {
+		return action{}, false
+	}
 	for _, a := range paneJumpActions() {
 		if key.Matches(msg, a.binding) {
 			return a, true
 		}
 	}
 	return action{}, false
+}
+
+// paneDigit matches the number pressed after the ctrl+x chord.
+func paneDigit(msg tea.KeyMsg) (action, bool) {
+	if msg.Type != tea.KeyRunes || len(msg.Runes) != 1 {
+		return action{}, false
+	}
+	n := int(msg.Runes[0] - '1')
+	list := paneJumpActions()
+	if n < 0 || n >= len(list) {
+		return action{}, false
+	}
+	return list[n], true
 }

@@ -45,6 +45,7 @@ type aiSession interface {
 	Write(p []byte) error
 	Resize(width, height int) error
 	Screen() vt10x.Terminal
+	BracketedPaste() bool
 	Close()
 }
 
@@ -112,8 +113,7 @@ func (m Model) moveAI(delta int) Model {
 }
 
 func (m Model) aiPage() int {
-	lay := computeLayout(m.width, m.height)
-	h := lay.Main.H - 4
+	h := m.layout().paneBox(PaneAI).H - 4
 	if h < 1 {
 		return 1
 	}
@@ -122,13 +122,20 @@ func (m Model) aiPage() int {
 
 // aiSessionSize is the emulator size for the agent panel, in cells.
 func (m Model) aiSessionSize() (int, int) {
-	lay := computeLayout(m.width, m.height)
+	lay := m.layout()
 	if !lay.OK {
 		return 80, 24
 	}
-	_, aiW := lay.MainSplit()
-	w := aiW - 2
-	h := lay.Main.H - 3
+	var w, h int
+	if lay.Expanded {
+		if lay.Expand != PaneAI {
+			return max(1, m.aiCols), max(1, m.aiScreenH)
+		}
+		w, h = lay.ExpandBox.W-2, lay.ExpandBox.H-3
+	} else {
+		_, aiW := lay.MainSplit()
+		w, h = aiW-2, lay.Main.H-3
+	}
 	if w < 1 {
 		w = 1
 	}
@@ -252,7 +259,7 @@ func (m Model) aiWheel(delta, x, y int) (tea.Model, tea.Cmd) {
 	if m.aiSession == nil || delta == 0 {
 		return m, nil
 	}
-	lay := computeLayout(m.width, m.height)
+	lay := m.layout()
 	if !lay.OK {
 		return m, nil
 	}
@@ -320,6 +327,7 @@ func (m Model) onAISessionKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.stopAISession("detached from " + providerName(m.aiSessionID)), nil
 	}
 	if m.aiSession != nil {
+		m = m.clearAISelection()
 		_ = m.aiSession.Write(encodeKey(msg))
 	}
 	return m, nil
@@ -355,6 +363,7 @@ func (m Model) stopAISession(note string) Model {
 	m.aiSessionID = ""
 	m.aiState = stateIdle
 	m.aiRun++
+	m = m.clearAISelection()
 	if note != "" {
 		m.aiNote = note
 	}
@@ -383,7 +392,7 @@ func (m Model) renderAI(width, height int) string {
 	focused := m.focus == PaneAI
 	innerW := width - 2
 	if m.aiSession != nil {
-		body := renderAgentScreen(m.aiSession.Screen(), innerW, height-3, focused)
+		body := renderAgentCells(m.aiSession.Screen(), innerW, height-3, focused, m.aiSelCols)
 		return renderPanel(m.aiTitle(innerW), body, width, height, focused)
 	}
 	bodyH := height - 4
@@ -436,6 +445,7 @@ func (m Model) aiTitle(width int) string {
 	default:
 		right = append(right, pieceText(fmt.Sprintf(" %d ready ", len(m.aiFound)), colorPalm, colorPanel))
 	}
+	right = append(right, paneChip(PaneAI, focused))
 	return joinLeftRight(width, colorPanel, left, right)
 }
 
@@ -532,12 +542,18 @@ func (m Model) aiInstallLines(width, height int) []string {
 	if start < 0 {
 		start = 0
 	}
-	return strings.Split(windowLines(stylePlain(m.aiLines, width), start, width, height), "\n")
+	return strings.Split(windowStyled(m.aiLines, start, width, height), "\n")
 }
 
 // renderAgentScreen turns the emulator's cells into styled rows. Only the
 // emulator's own styles are used, so the agent draws its own interface.
 func renderAgentScreen(emu vt10x.Terminal, width, height int, focused bool) string {
+	return renderAgentCells(emu, width, height, focused, nil)
+}
+
+// renderAgentCells is renderAgentScreen with an optional selection: sel
+// returns the selected column range, inclusive, for a screen row.
+func renderAgentCells(emu vt10x.Terminal, width, height int, focused bool, sel func(int) (int, int, bool)) string {
 	if emu == nil || width < 1 || height < 1 {
 		return ""
 	}
@@ -579,6 +595,11 @@ func renderAgentScreen(emu vt10x.Terminal, width, height int, focused bool) stri
 			style := cellStyleFor(cell)
 			if x == cursorX && y == cursorY {
 				style = cellStyle{fg: colorOcean, bg: colorLagoonBright, bold: true}
+			}
+			if sel != nil {
+				if lo, hi, ok := sel(y); ok && x >= lo && x <= hi {
+					style = cellStyle{fg: colorSand, bg: colorSelect}
+				}
 			}
 			if style != runStyle && run.Len() > 0 {
 				flush()

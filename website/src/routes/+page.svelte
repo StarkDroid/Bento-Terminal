@@ -27,9 +27,18 @@
 		content="Preview, edit, review changes, run builds, open a shell, and run a coding agent without leaving the directory."
 	/>
 	<meta property="og:url" content="https://starkdroid.github.io/Bento-Terminal/" />
-	<meta name="twitter:card" content="summary" />
+	<meta property="og:image" content="https://starkdroid.github.io/Bento-Terminal/og.png" />
+	<meta property="og:image:type" content="image/png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta
+		property="og:image:alt"
+		content="Bento terminal: a multi-pane terminal workspace with file preview, history, build, and shell panes"
+	/>
+	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:title" content="Bento terminal" />
 	<meta name="twitter:description" content="One project. Multi-pane." />
+	<meta name="twitter:image" content="https://starkdroid.github.io/Bento-Terminal/og.png" />
 </svelte:head>
 
 <main id="content">
@@ -59,7 +68,7 @@
 			</div>
 			<div class="feature">
 				<dt>Terminal</dt>
-				<dd>Any command, run through your own shell inside the project, in tabs you can close.</dd>
+				<dd>Any command, run through your own shell inside the project, in tabs you can close. Output wraps, pages, copies on drag, and goes to the agent with ctrl+g.</dd>
 			</div>
 			<div class="feature">
 				<dt>Builds</dt>
@@ -68,6 +77,10 @@
 			<div class="feature">
 				<dt>AI panel</dt>
 				<dd>Install and run a coding agent beside the preview, with its own keys, mouse, and terminal.</dd>
+			</div>
+			<div class="feature">
+				<dt>Expand</dt>
+				<dd>ctrl+z, or a double click on a box's title, gives any pane the whole screen; it follows focus and restores in place.</dd>
 			</div>
 		</dl>
 	</section>

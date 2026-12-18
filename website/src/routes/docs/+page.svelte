@@ -90,7 +90,11 @@
 		content="Every part of Bento terminal, one panel at a time: install, shortcuts, editing, changes, terminal, builds, coding agents, layout, releases."
 	/>
 	<meta property="og:url" content="https://starkdroid.github.io/Bento-Terminal/docs/" />
-	<meta name="twitter:card" content="summary" />
+	<meta property="og:image" content="https://starkdroid.github.io/Bento-Terminal/og.png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:image" content="https://starkdroid.github.io/Bento-Terminal/og.png" />
 </svelte:head>
 
 <main id="content">
@@ -270,7 +274,8 @@ go build -o bento.exe ./cmd/bento
 						<table>
 							<tbody>
 								<tr><th><kbd>tab</kbd> <kbd>shift+tab</kbd></th><td>Next or previous box</td></tr>
-								<tr><th><kbd>1</kbd>–<kbd>6</kbd></th><td>Jump straight to Main, AI, Files, History, Build, or Terminal</td></tr>
+								<tr><th><kbd>ctrl+x</kbd> <kbd>1</kbd>–<kbd>6</kbd></th><td>Jump straight to Main, AI, Files, History, Build, or Terminal; bare numbers do the same in panes without a text input</td></tr>
+								<tr><th><kbd>ctrl+z</kbd></th><td>Expand the focused box, or restore the layout</td></tr>
 								<tr><th><kbd>ctrl+p</kbd></th><td>Find a file in the project</td></tr>
 								<tr><th><kbd>ctrl+f</kbd></th><td>Find in the open file</td></tr>
 								<tr><th><kbd>ctrl+a</kbd></th><td>Open or close the AI panel</td></tr>
@@ -326,6 +331,11 @@ go build -o bento.exe ./cmd/bento
 								<tr><th><kbd>ctrl+n</kbd> <kbd>ctrl+p</kbd></th><td>Next or previous shell tab</td></tr>
 								<tr><th><kbd>ctrl+c</kbd></th><td>Stop the command</td></tr>
 								<tr><th><kbd>↑</kbd> <kbd>↓</kbd></th><td>Earlier commands</td></tr>
+								<tr><th><kbd>pgup</kbd> <kbd>pgdown</kbd></th><td>Scroll the output</td></tr>
+								<tr><th>drag</th><td>Select output; releasing copies it</td></tr>
+								<tr><th>double click</th><td>Select and copy the word under the pointer</td></tr>
+								<tr><th><kbd>ctrl+g</kbd></th><td>Send the selection or last command block to the AI agent</td></tr>
+								<tr><th><kbd>ctrl+z</kbd></th><td>Expand the Terminal box</td></tr>
 								<tr><th><kbd>esc</kbd></th><td>Clear, then back to Build</td></tr>
 							</tbody>
 						</table>
@@ -348,9 +358,12 @@ go build -o bento.exe ./cmd/bento
 				</p>
 				<p class="muted">
 					While an agent session runs, keys go to the agent. <kbd>tab</kbd>,
-					<kbd>shift+tab</kbd>, <kbd>1</kbd>–<kbd>6</kbd>, and <kbd>ctrl+a</kbd> still leave the
-					panel, so you can switch boxes without the mouse; <kbd>ctrl+\</kbd> detaches and gives
-					Bento every key back. Clicking inside the agent's screen is forwarded to it when the
+					<kbd>shift+tab</kbd>, <kbd>ctrl+x</kbd> then <kbd>1</kbd>–<kbd>6</kbd>, <kbd>ctrl+z</kbd>,
+					and <kbd>ctrl+a</kbd> still belong to Bento, so you can switch boxes or expand the panel
+					without the mouse; bare numbers reach the agent
+					instead. <kbd>ctrl+\</kbd> detaches and gives					Bento every key back. Dragging over the agent's screen selects text with cell
+					precision and copies it on release, and a double click copies the word under the
+					pointer. Clicking inside the agent's screen is forwarded to it when the
 					agent asked for mouse reporting.
 				</p>
 				<p class="muted">
@@ -453,9 +466,15 @@ UU  unmerged</pre>
 					command runs at a time, so starting one stops the previous command.
 				</p>
 				<p>
-					Output is captured as text: colour, cursor, and erase sequences are dropped so a command
-					like <code>clear</code> cannot touch Bento's own screen. The scrollback is separate from
-					the Build output and the AI install log, and starting a command stops the previous one.
+					Output is captured as text: colour and cursor sequences are dropped, long lines wrap
+					instead of being cut off, and a clear-screen sequence (or a <code>clear</code> /
+					<code>cls</code> command) wipes the terminal buffer instead of touching Bento's own
+					screen. <kbd>pgup</kbd> and <kbd>pgdown</kbd> page through the scrollback. Drag over the
+					output to select text; releasing copies it with the system clipboard tool, or an OSC52
+					escape when there is none. <kbd>ctrl+g</kbd> sends the selection, or the last command
+					block when nothing is selected, to the running AI agent without submitting it. The
+					scrollback is separate from the Build output and the AI install log, and starting a
+					command stops the previous one.
 				</p>
 				<p>
 					Full-screen programs such as <code>vim</code> or <code>top</code> are not supported in
@@ -525,7 +544,8 @@ UU  unmerged</pre>
 					A session runs on a real pseudo-terminal with its own terminal emulator, so the agent
 					draws its own interface and keeps working the way it does in a normal terminal. Keys go
 					to the agent while the panel is focused, but the pane shortcuts still work:
-					<kbd>tab</kbd>, <kbd>shift+tab</kbd>, <kbd>1</kbd>–<kbd>6</kbd>, and
+					<kbd>tab</kbd>, <kbd>shift+tab</kbd>, <kbd>ctrl+x</kbd> then <kbd>1</kbd>–<kbd>6</kbd>,
+					<kbd>ctrl+z</kbd> to expand, and
 					<kbd>ctrl+a</kbd> leave the panel, so the mouse is never required. <kbd>ctrl+\</kbd>
 					detaches: the session closes, Bento's footer comes back, and <kbd>q</kbd> quits again. The
 					status bar shows the agent and the detach hint while a session runs.
@@ -554,9 +574,19 @@ UU  unmerged</pre>
 				</ul>
 				<p>
 					Click a box or a tab label to focus and switch; a click in Main puts the caret on that
-					line and toggles a fold marker. The wheel scrolls the box under the pointer. Focus starts
+					line and toggles a fold marker. The wheel scrolls the box under the pointer.
+					<kbd>ctrl+z</kbd> expands the focused box to the whole screen, and a double click on a
+					box's title bar does the same; <kbd>tab</kbd> keeps cycling boxes while expanded, and the
+					expanded pane follows. Focus starts
 					on Files, <kbd>tab</kbd> cycles the boxes, and the window needs at least 72 × 22 cells.
 					The AI panel joins the cycle only while it is open.
+				</p>
+				<p class="muted">
+					Each pane's number is shown at the right of its title bar. On macOS,
+					<kbd>alt</kbd>+digit only reaches Bento as a meta key when the terminal is set to
+					“Use Option as Meta key” (Terminal, iTerm2); otherwise Option+1 types <code>¡</code>.
+					<kbd>ctrl+x</kbd> then the number works in every terminal, and Windows Terminal and
+					Linux terminals also send alt+digit by default.
 				</p>
 				<p>
 					Bento remembers the projects you open, the file you were reading, and the caret and

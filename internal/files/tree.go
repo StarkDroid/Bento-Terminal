@@ -80,12 +80,43 @@ func (t *Tree) Refresh() error {
 	return t.refresh(t.top)
 }
 
+// LoadedDirs returns the root and every directory whose children have been
+// read, so a file watcher can follow exactly what the tree can show.
+func (t *Tree) LoadedDirs() []string {
+	if t == nil || t.top == nil {
+		return nil
+	}
+	dirs := []string{t.root}
+	var walk func(*node)
+	walk = func(n *node) {
+		for _, c := range n.children {
+			if !c.isDir {
+				continue
+			}
+			if c.loaded {
+				dirs = append(dirs, filepath.Join(t.root, filepath.FromSlash(c.rel)))
+			}
+			if c.expanded {
+				walk(c)
+			}
+		}
+	}
+	walk(t.top)
+	return dirs
+}
+
 func (t *Tree) refresh(n *node) error {
 	if n == nil || !n.isDir {
 		return nil
 	}
 	kids, err := readChildren(t.root, n.rel)
 	if err != nil {
+		// A loaded directory can disappear while it is watched; the tree
+		// simply forgets its children instead of failing the whole refresh.
+		if os.IsNotExist(err) {
+			n.children = nil
+			return nil
+		}
 		return err
 	}
 	prev := make(map[string]*node, len(n.children))

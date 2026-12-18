@@ -113,12 +113,13 @@ Recent projects and per-project positions live in
 
 - **Preview and edit.** Highlighting, folding, and a save in place.
 - **Every change.** Modified, staged, untracked, and conflicted paths, with patches. Click a path (or press `enter`) to open its diff in Main; the title counts added and removed lines and the patch reloads as the file changes.
-- **Your shell, in tabs.** Any command, run inside the project; `ctrl+t` opens another shell tab with its own history and scrollback, and `ctrl+w` closes it. Tabs are capped to what the pane can show, so widen the window or close one to add more.
+- **Your shell, in tabs.** Any command, run inside the project; `ctrl+t` opens another shell tab with its own history and scrollback, and `ctrl+w` closes it. Long output wraps and pages with `pgup`/`pgdown`, a clear sequence or `clear` wipes the buffer, dragging selects text and copies it on release, and `ctrl+g` sends the selection (or the last command block) to the running AI agent. Tabs are capped to what the pane can show, so widen the window or close one to add more.
 - **Files, handled.** `R` renames, `m` moves, `y` copies, and `d` deletes from the tree; a delete asks first.
 - **Builds without setup.** Detected tests, builds, and lint commands, with Commands and Output tabs.
 - **Coding agents.** `ctrl+a` lists Claude Code, OpenCode, Gemini CLI, Codex CLI, Copilot, Crush, Aider, and Cursor; install one or start it beside the preview.
 
-- **Jump straight there.** `1`–`6` focus Main, AI, Files, History, Build, and Terminal; `tab` still walks the layout.
+- **Jump straight there.** `1`–`6` focus Main, AI, Files, History, Build, and Terminal; `ctrl+x` then a number does the same while you are typing in the terminal, an agent session, or the editor, and `tab` still walks the layout.
+- **Expand a box.** `ctrl+z`, or a double click on a box's title bar, fills the screen with the focused box; it follows focus, and the same keys restore the layout.
 - **Find fast.** `ctrl+p` filters the project's files; `ctrl+f` searches the open file.
 - **Pick up where you left off.** Bento remembers recent projects, reopens the file you were reading, and keeps its caret and scroll.
 

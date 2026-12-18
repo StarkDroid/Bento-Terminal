@@ -4,8 +4,12 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
+	"sort"
+	"time"
 )
 
 // Snapshot is a point-in-time read of a working tree.
@@ -40,6 +44,7 @@ func Load(root string) Snapshot {
 	if stashOut, err := runGit(root, "stash", "list"); err == nil {
 		st.Stash = CountLines(stashOut)
 	}
+	sortChangesByRecency(root, st.Files)
 	snap.Status = st
 
 	logOut, err := runGit(root, "log", "-n", "100", "--pretty=format:%h%x09%ct%x09%s")
@@ -53,6 +58,25 @@ func Load(root string) Snapshot {
 	}
 	snap.Commits = commits
 	return snap
+}
+
+// sortChangesByRecency orders working-tree changes with the most recently
+// modified path first, so the History panel's Changes tab always shows the
+// latest work at the top. Paths that no longer exist (a delete) keep their
+// order at the end.
+func sortChangesByRecency(root string, files []FileStatus) {
+	if len(files) < 2 {
+		return
+	}
+	when := make(map[string]time.Time, len(files))
+	for _, f := range files {
+		if info, err := os.Stat(filepath.Join(root, filepath.FromSlash(f.Path))); err == nil {
+			when[f.Path] = info.ModTime()
+		}
+	}
+	sort.SliceStable(files, func(i, j int) bool {
+		return when[files[i].Path].After(when[files[j].Path])
+	})
 }
 
 // Show returns a commit summary suitable for the preview pane.

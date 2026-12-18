@@ -238,14 +238,6 @@ func renderPanel(titleLine, body string, width, height int, focused bool) string
 	return st.Width(innerW).Height(innerH).Render(content)
 }
 
-func panel(title, body string, width, height int, focused bool) string {
-	innerW := width - 2
-	if innerW < 1 {
-		innerW = 1
-	}
-	return renderPanel(paintTitle(" "+title, innerW, focused), body, width, height, focused)
-}
-
 func gapRow(width int) string {
 	if width < 1 {
 		width = 1
@@ -282,11 +274,25 @@ func windowLines(lines []string, offset, width, height int) string {
 	return strings.Join(out, "\n")
 }
 
-func stylePlain(lines []string, width int) []string {
-	st := lipgloss.NewStyle().Foreground(colorSand).Background(colorPanel).Width(width)
-	out := make([]string, len(lines))
-	for i, line := range lines {
-		out[i] = st.Render(truncateCells(line, width))
+// windowStyled draws height styled rows starting at offset. Only the visible
+// rows are styled, so a long buffer costs the same as a short one.
+func windowStyled(lines []string, offset, width, height int) string {
+	if height <= 0 {
+		return ""
 	}
-	return out
+	if width < 1 {
+		width = 1
+	}
+	st := lipgloss.NewStyle().Foreground(colorSand).Background(colorPanel).Width(width)
+	blank := lipgloss.NewStyle().Width(width).Background(colorPanel).Render("")
+	out := make([]string, height)
+	for i := 0; i < height; i++ {
+		idx := offset + i
+		if idx >= 0 && idx < len(lines) && lines[idx] != "" {
+			out[i] = st.Render(truncateCells(lines[idx], width))
+			continue
+		}
+		out[i] = blank
+	}
+	return strings.Join(out, "\n")
 }

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestLoadRepository(t *testing.T) {
@@ -123,6 +124,54 @@ func TestDiffModifiedAndUntracked(t *testing.T) {
 		if !strings.Contains(patch, want) {
 			t.Fatalf("untracked diff missing %q:\n%s", want, patch)
 		}
+	}
+}
+
+func TestLoadOrdersChangesByRecency(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	dir := t.TempDir()
+	gitCmd(t, dir, "init", "-b", "main")
+	gitCmd(t, dir, "config", "user.email", "bento@example.com")
+	gitCmd(t, dir, "config", "user.name", "Bento terminal")
+	for _, name := range []string{"a.txt", "b.txt", "c.txt"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(name+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	gitCmd(t, dir, "add", ".")
+	gitCmd(t, dir, "commit", "-m", "Initial commit")
+
+	// Touch them out of path order: b is the newest, then c, then a.
+	now := time.Now()
+	for name, age := range map[string]time.Duration{"a.txt": 3 * time.Hour, "b.txt": time.Minute, "c.txt": time.Hour} {
+		when := now.Add(-age)
+		if err := os.Chtimes(filepath.Join(dir, name), when, when); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"a.txt", "b.txt", "c.txt"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("changed\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// WriteFile updates the mtime, so set the order again after writing.
+	for name, age := range map[string]time.Duration{"a.txt": 3 * time.Hour, "b.txt": time.Minute, "c.txt": time.Hour} {
+		when := now.Add(-age)
+		if err := os.Chtimes(filepath.Join(dir, name), when, when); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	snap := Load(dir)
+	var got []string
+	for _, f := range snap.Status.Files {
+		got = append(got, f.Path)
+	}
+	want := "b.txt c.txt a.txt"
+	if strings.Join(got, " ") != want {
+		t.Fatalf("changes order %q, want %q", strings.Join(got, " "), want)
 	}
 }
 

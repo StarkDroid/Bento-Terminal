@@ -1,0 +1,362 @@
+<!doctype html>
+<!--
+	Social preview for the site, 1200 x 630 (the 1.91:1 OG card).
+	Regenerate after editing:
+	  chrome --headless --hide-scrollbars --force-device-scale-factor=2 \
+	    --window-size=1200,630 --screenshot=/tmp/og@2x.png assets/og.html
+	  sips -z 630 1200 /tmp/og@2x.png --out assets/og.png
+	Then copy assets/og.png to website/static/og.png.
+	Keep the name, tagline, and URL inside the central 630 px so square
+	crops still show them.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Bento terminal social preview</title>
+		<style>
+			:root {
+				--ocean: #071e26;
+				--panel: #0c2832;
+				--sand: #f4e4c4;
+				--dim: #b7a88a;
+				--bright: #3ddece;
+				--lagoon: #1f8f86;
+				--coral: #ff6f61;
+				--palm: #7dce82;
+				--sun: #e9c46a;
+				--moss: #5f7d7b;
+				--line: #24555c;
+			}
+
+			* {
+				box-sizing: border-box;
+				margin: 0;
+			}
+
+			html,
+			body {
+				width: 1200px;
+				height: 630px;
+				overflow: hidden;
+			}
+
+			body {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				padding-top: 68px;
+				background-color: var(--ocean);
+				background-image:
+					radial-gradient(760px 420px at 8% -18%, rgba(31, 143, 134, 0.3), transparent 64%),
+					radial-gradient(640px 380px at 96% 118%, rgba(31, 143, 134, 0.16), transparent 62%),
+					linear-gradient(rgba(36, 85, 92, 0.16) 1px, transparent 1px),
+					linear-gradient(90deg, rgba(36, 85, 92, 0.16) 1px, transparent 1px);
+				background-size: auto, auto, 40px 40px, 40px 40px;
+				color: var(--sand);
+				font-family: Menlo, "SF Mono", ui-monospace, monospace;
+			}
+
+			.eyebrow {
+				color: var(--lagoon);
+				font-size: 14px;
+				letter-spacing: 5px;
+				text-transform: uppercase;
+			}
+
+			.name {
+				margin-top: 12px;
+				font-size: 70px;
+				font-weight: 700;
+				letter-spacing: -3px;
+				line-height: 1;
+			}
+
+			.tagline {
+				margin-top: 12px;
+				color: var(--dim);
+				font-size: 23px;
+				letter-spacing: -0.4px;
+			}
+
+			.tagline b {
+				color: var(--bright);
+				font-weight: 400;
+			}
+
+			.blink {
+				display: inline-block;
+				width: 13px;
+				height: 21px;
+				margin-left: 7px;
+				background: var(--bright);
+				transform: translateY(3px);
+			}
+
+			.win {
+				position: relative;
+				display: flex;
+				flex-direction: column;
+				gap: 6px;
+				width: 920px;
+				height: 258px;
+				margin-top: 34px;
+				padding: 8px;
+				background: rgba(10, 33, 42, 0.94);
+				border: 1.5px solid var(--line);
+				border-radius: 12px;
+				box-shadow:
+					0 26px 70px rgba(0, 0, 0, 0.45),
+					0 0 0 1px rgba(61, 222, 206, 0.05),
+					0 0 70px rgba(31, 143, 134, 0.22);
+			}
+
+			.row {
+				display: flex;
+				gap: 6px;
+			}
+
+			.row.top {
+				height: 146px;
+			}
+
+			.row.bottom {
+				flex: 1;
+			}
+
+			.pane {
+				min-width: 0;
+				overflow: hidden;
+				padding: 4px 7px 5px;
+				background: var(--panel);
+				border: 1px solid #1d4a52;
+				border-radius: 6px;
+			}
+
+			.pane.focused {
+				border-color: rgba(61, 222, 206, 0.7);
+			}
+
+			.main {
+				width: 500px;
+			}
+
+			.col {
+				display: flex;
+				flex: 1;
+				flex-direction: column;
+				gap: 6px;
+			}
+
+			.files {
+				height: 76px;
+			}
+
+			.hist {
+				flex: 1;
+			}
+
+			.row.bottom .pane {
+				flex: 1;
+			}
+
+			.title {
+				display: flex;
+				gap: 6px;
+				align-items: baseline;
+				white-space: nowrap;
+				font-size: 11.5px;
+				font-weight: 700;
+				line-height: 1.25;
+			}
+
+			.title .glyph {
+				color: var(--bright);
+			}
+
+			.title .muted {
+				color: var(--moss);
+				font-weight: 400;
+			}
+
+			.title .right {
+				margin-left: auto;
+				color: var(--moss);
+				font-weight: 400;
+			}
+
+			.chip {
+				padding: 0 5px;
+				color: var(--sand);
+				background: #143f49;
+				border-radius: 3px;
+				font-weight: 400;
+			}
+
+			.chip.active {
+				color: var(--ocean);
+				background: var(--bright);
+				font-weight: 700;
+			}
+
+			.body {
+				margin-top: 4px;
+				font-size: 11px;
+				line-height: 15.5px;
+				white-space: nowrap;
+				overflow: hidden;
+				color: var(--sand);
+			}
+
+			.body .l {
+				white-space: pre;
+			}
+
+			.body .ln {
+				color: #3a666e;
+			}
+
+			.body .kw {
+				color: var(--coral);
+			}
+
+			.body .str {
+				color: var(--palm);
+			}
+
+			.body .fn {
+				color: var(--bright);
+			}
+
+			.body .num {
+				color: var(--sun);
+			}
+
+			.body .com {
+				color: var(--moss);
+			}
+
+			.body .ok {
+				color: var(--palm);
+			}
+
+			.body .dim {
+				color: var(--dim);
+			}
+
+			.body .sel {
+				display: inline-block;
+				width: 100%;
+				background: #17505b;
+				color: var(--bright);
+			}
+
+			.branch {
+				align-self: center;
+			}
+
+			.body .cursor {
+				display: inline-block;
+				width: 6px;
+				height: 11px;
+				background: var(--bright);
+				transform: translateY(2px);
+			}
+
+			.where {
+				margin-top: 26px;
+				font-size: 21px;
+				letter-spacing: 0.4px;
+				text-align: center;
+			}
+
+			.where .dot {
+				margin-right: 10px;
+				color: var(--lagoon);
+				font-size: 13px;
+			}
+
+			.where b {
+				color: var(--bright);
+				font-weight: 400;
+			}
+
+			.where span.rest {
+				color: var(--dim);
+			}
+		</style>
+	</head>
+	<body>
+		<div class="eyebrow">terminal workspace</div>
+		<div class="name">Bento terminal</div>
+		<div class="tagline">One project. <b>Multi-pane.</b><span class="blink"></span></div>
+
+		<div class="win">
+			<div class="row top">
+				<div class="pane main focused">
+					<div class="title">
+						<span class="glyph">≡</span> main.go
+						<span class="muted">· Go</span>
+						<span class="right">edit</span>
+					</div>
+					<div class="body">
+						<div class="l"><span class="ln">1  </span><span class="kw">package</span> main</div>
+						<div class="l"><span class="ln">2  </span></div>
+						<div class="l"><span class="ln">3  </span><span class="kw">func</span> <span class="fn">main</span>() {</div>
+						<div class="l"><span class="ln">4  </span>    root := <span class="str">"~/Projects/bento"</span></div>
+						<div class="l"><span class="ln">5  </span>    m := ui.<span class="fn">New</span>(root, <span class="str">"0.12.0"</span>)</div>
+						<div class="l"><span class="ln">6  </span>    <span class="kw">return</span> tea.<span class="fn">NewProgram</span>(m)</div>
+						<div class="l"><span class="ln">7  </span>}</div>
+					</div>
+				</div>
+				<div class="col">
+					<div class="pane files">
+						<div class="title"><span class="glyph">≡</span> Files</div>
+						<div class="body">
+							<div class="l">▾ internal</div>
+							<div class="l">  ▾ ui</div>
+							<div class="l">    <span class="sel">▸ layout.go</span></div>
+						</div>
+					</div>
+					<div class="pane hist">
+						<div class="title">
+							<svg class="branch" width="11" height="12" viewBox="0 0 11 12" aria-hidden="true">
+								<circle cx="2.5" cy="2.2" r="1.5" fill="#3ddece" />
+								<circle cx="2.5" cy="9.8" r="1.5" fill="#3ddece" />
+								<circle cx="8.5" cy="4.6" r="1.5" fill="#3ddece" />
+								<path d="M2.5 3.7v4.6M2.5 6.4c0-1.8 6-0.4 6-1.8" stroke="#3ddece" stroke-width="1.1" fill="none" />
+							</svg>
+							<span class="chip active">History</span>
+							<span class="chip">Changes</span>
+						</div>
+						<div class="body">
+							<div class="l"><span class="dim">e2b4860</span> feat: pane zoom, terminal</div>
+							<div class="l"><span class="dim">de4215b</span> docs(site): preview banner</div>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="row bottom">
+				<div class="pane">
+					<div class="title"><span class="glyph">▶</span> Build <span class="chip">Commands</span><span class="chip active">Output</span></div>
+					<div class="body">
+						<div class="l"><span class="ok">✓</span> go test ./...</div>
+						<div class="l"><span class="ok">✓</span> go build ./...</div>
+					</div>
+				</div>
+				<div class="pane">
+					<div class="title"><span class="glyph">▶</span> Terminal <span class="chip active">1</span><span class="chip">2</span><span class="chip">+</span><span class="right">$SHELL</span></div>
+					<div class="body">
+						<div class="l"><span class="dim">$</span> go test ./internal/ui</div>
+						<div class="l"><span class="ok">ok</span> github.com/StarkDroid/Bento-Terminal/internal/ui</div>
+						<div class="l"><span class="dim">$</span> <span class="cursor"></span></div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="where">
+			<span class="dot">◆</span>
+			<b>starkdroid.github.io</b><span class="rest">/Bento-Terminal</span>
+		</div>
+	</body>
+</html>
