@@ -59,7 +59,7 @@
 			</div>
 			<div class="feature">
 				<dt>Terminal</dt>
-				<dd>Any command, run through your own shell inside the project, in tabs you can close.</dd>
+				<dd>Any command, run through your own shell inside the project, in tabs you can close. Output wraps, pages, copies on drag, and goes to the agent with ctrl+g.</dd>
 			</div>
 			<div class="feature">
 				<dt>Builds</dt>
@@ -68,6 +68,10 @@
 			<div class="feature">
 				<dt>AI panel</dt>
 				<dd>Install and run a coding agent beside the preview, with its own keys, mouse, and terminal.</dd>
+			</div>
+			<div class="feature">
+				<dt>Zoom</dt>
+				<dd>ctrl+z, or a double click on a box's title, gives any pane the whole screen; the zoom follows focus and restores in place.</dd>
 			</div>
 		</dl>
 	</section>
