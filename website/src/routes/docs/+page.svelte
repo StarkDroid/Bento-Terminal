@@ -90,7 +90,11 @@
 		content="Every part of Bento terminal, one panel at a time: install, shortcuts, editing, changes, terminal, builds, coding agents, layout, releases."
 	/>
 	<meta property="og:url" content="https://starkdroid.github.io/Bento-Terminal/docs/" />
-	<meta name="twitter:card" content="summary" />
+	<meta property="og:image" content="https://starkdroid.github.io/Bento-Terminal/og.png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta name="twitter:card" content="summary_large_image" />
+	<meta name="twitter:image" content="https://starkdroid.github.io/Bento-Terminal/og.png" />
 </svelte:head>
 
 <main id="content">

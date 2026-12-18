@@ -27,9 +27,18 @@
 		content="Preview, edit, review changes, run builds, open a shell, and run a coding agent without leaving the directory."
 	/>
 	<meta property="og:url" content="https://starkdroid.github.io/Bento-Terminal/" />
-	<meta name="twitter:card" content="summary" />
+	<meta property="og:image" content="https://starkdroid.github.io/Bento-Terminal/og.png" />
+	<meta property="og:image:type" content="image/png" />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta
+		property="og:image:alt"
+		content="Bento terminal: a multi-pane terminal workspace with file preview, history, build, and shell panes"
+	/>
+	<meta name="twitter:card" content="summary_large_image" />
 	<meta name="twitter:title" content="Bento terminal" />
 	<meta name="twitter:description" content="One project. Multi-pane." />
+	<meta name="twitter:image" content="https://starkdroid.github.io/Bento-Terminal/og.png" />
 </svelte:head>
 
 <main id="content">
