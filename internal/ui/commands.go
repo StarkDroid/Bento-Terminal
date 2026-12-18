@@ -253,15 +253,14 @@ func paneJumpActions() []action {
 	}
 }
 
-// paneJumpHelp is the key label for a pane shortcut. The bare number works in
-// panes without a text input, and the chord works everywhere. macOS terminals
-// do not send Option+digit as a meta key by default (it types ¡™£¢∞§), so the
-// chord is what is advertised there.
+// paneJumpHelp is the key label for a pane shortcut in the command list. On
+// macOS terminals Option+digit types a symbol by default, so only the chord is
+// advertised; elsewhere alt+number is the direct key.
 func paneJumpHelp(n int) string {
 	if runtime.GOOS == "darwin" {
-		return fmt.Sprintf("%d ctrl+x %d", n, n)
+		return fmt.Sprintf("ctrl+x %d", n)
 	}
-	return fmt.Sprintf("%d alt+%d", n, n)
+	return fmt.Sprintf("alt+%d", n)
 }
 
 func (m Model) globalActions() []action {

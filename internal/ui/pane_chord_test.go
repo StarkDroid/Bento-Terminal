@@ -101,8 +101,8 @@ func TestPaneTitlesShowJumpHint(t *testing.T) {
 func TestPaneJumpHelpIsPlatformSpecific(t *testing.T) {
 	for n := 1; n <= 6; n++ {
 		help := paneJumpHelp(n)
-		if !strings.HasPrefix(help, fmt.Sprintf("%d", n)) {
-			t.Fatalf("help %q should start with the pane number", help)
+		if !strings.HasSuffix(help, fmt.Sprintf("%d", n)) {
+			t.Fatalf("help %q should end with the pane number", help)
 		}
 		if !strings.Contains(help, "alt") && !strings.Contains(help, "ctrl+x") {
 			t.Fatalf("help %q should name a chord", help)
