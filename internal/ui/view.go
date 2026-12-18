@@ -831,11 +831,7 @@ func (m Model) outputBlock(width, height int) string {
 	if len(m.outLines) == 0 {
 		return windowLines([]string{noteLine(" No output yet. Run a command from Commands.", width)}, 0, width, height)
 	}
-	y := m.output.YOffset
-	if y < 0 {
-		y = 0
-	}
-	return windowLines(stylePlain(m.outLines, width), y, width, height)
+	return windowStyled(m.outLines, m.outOffset(len(m.outLines), height), width, height)
 }
 
 // footerHint is one shortcut in a pane footer: the keys to press and what they

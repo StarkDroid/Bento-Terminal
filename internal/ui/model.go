@@ -147,7 +147,7 @@ type Model struct {
 	buildState      runState
 	termState       runState
 	outLines        []string
-	output          viewport.Model
+	outScroll       int
 	follow          bool
 	termTabs        []terminalTab
 	termIndex       int
@@ -280,7 +280,6 @@ func NewWithState(root, version string, store *appstate.Store) Model {
 		termBlockStart: -1,
 		previewFolds:   map[int]bool{},
 		preview:        viewport.New(0, 0),
-		output:         viewport.New(0, 0),
 		store:          store,
 		saved:          store.Project(root),
 	}

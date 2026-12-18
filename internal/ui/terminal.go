@@ -5,7 +5,6 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
 
 	"github.com/StarkDroid/Bento-Terminal/internal/build"
 )
@@ -24,37 +23,31 @@ type termRow struct {
 
 // termRows wraps every terminal line to width so long output stays readable
 // instead of being cut off at the right edge. An empty logical line still
-// occupies one display row.
+// occupies one display row. It runs on every frame, so it walks the string
+// once and allocates only the row substrings.
 func (m Model) termRows(width int) []termRow {
 	if width < 1 {
 		width = 1
 	}
-	var rows []termRow
+	rows := make([]termRow, 0, len(m.termLines)+len(m.termLines)/2)
 	for i, line := range m.termLines {
-		runes := []rune(line)
-		if len(runes) == 0 {
+		if line == "" {
 			rows = append(rows, termRow{line: i})
 			continue
 		}
-		for start := 0; start < len(runes); {
-			end, w := start, 0
-			for end < len(runes) {
-				rw := lipgloss.Width(string(runes[end]))
-				if rw < 1 {
-					rw = 1
-				}
-				if w+rw > width && end > start {
-					break
-				}
-				w += rw
-				end++
-				if w >= width {
-					break
-				}
+		startByte, startRune := 0, 0
+		runeIdx, w := 0, 0
+		for j, r := range line {
+			rw := runeCells(r)
+			if w+rw > width && runeIdx > startRune {
+				rows = append(rows, termRow{line: i, start: startRune, text: line[startByte:j]})
+				startByte, startRune = j, runeIdx
+				w = 0
 			}
-			rows = append(rows, termRow{line: i, start: start, text: string(runes[start:end])})
-			start = end
+			w += rw
+			runeIdx++
 		}
+		rows = append(rows, termRow{line: i, start: startRune, text: line[startByte:]})
 	}
 	return rows
 }

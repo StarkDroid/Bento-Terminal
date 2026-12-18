@@ -862,6 +862,7 @@ func (m Model) launch(c build.Command) (tea.Model, tea.Cmd) {
 	copied := c
 	m.last = &copied
 	m.outLines = nil
+	m.outScroll = 0
 	m.buildTab = buildTabOutput
 	m = m.appendRun("$ " + c.Name)
 	m = m.syncSizes()
@@ -951,6 +952,9 @@ func (m Model) onDone(msg runDoneMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+// maxOutLines bounds the build output scrollback.
+const maxOutLines = 4000
+
 func (m Model) appendOut(line string) Model {
 	clean := sanitizeLine(line)
 	if line != "" && clean == "" {
@@ -958,14 +962,23 @@ func (m Model) appendOut(line string) Model {
 		return m
 	}
 	m.outLines = append(m.outLines, clean)
-	if len(m.outLines) > 2000 {
-		m.outLines = m.outLines[len(m.outLines)-2000:]
-	}
-	m.output.SetContent(strings.Join(m.outLines, "\n"))
-	if m.follow {
-		m.output.GotoBottom()
+	if len(m.outLines) > maxOutLines {
+		drop := len(m.outLines) - maxOutLines
+		m.outLines = m.outLines[drop:]
+		if !m.follow {
+			m.outScroll = max(0, m.outScroll-drop)
+		}
 	}
 	return m
+}
+
+// outOffset is the first visible build output row.
+func (m Model) outOffset(rows, height int) int {
+	maxOffset := max(0, rows-height)
+	if m.follow {
+		return maxOffset
+	}
+	return clamp(m.outScroll, 0, maxOffset)
 }
 
 // refreshDiff reloads an open patch after the git snapshot changes, so the
@@ -1053,14 +1066,6 @@ func (m Model) syncSizes() Model {
 		m.preview.SetYOffset(m.restoreScroll)
 		m.restoreScrollSet = false
 	}
-	m.output.Width = buildBox.W - 2
-	m.output.Height = buildBox.H - 4
-	if m.output.Width < 1 {
-		m.output.Width = 1
-	}
-	if m.output.Height < 1 {
-		m.output.Height = 1
-	}
 	if m.aiSession != nil && (!lay.Zoomed || lay.Zoom == PaneAI) {
 		w, h := m.aiSessionSize()
 		if w != m.aiCols || h != m.aiScreenH {
@@ -1146,12 +1151,10 @@ func (m Model) outputPage() int {
 }
 
 func (m Model) scrollOutput(delta int) Model {
-	m = m.syncSizes()
-	if delta > 0 {
-		m.output.ScrollDown(delta)
-	} else {
-		m.output.ScrollUp(-delta)
-	}
-	m.follow = m.output.AtBottom()
+	page := m.outputPage()
+	rows := len(m.outLines)
+	maxOffset := max(0, rows-page)
+	m.outScroll = clamp(m.outOffset(rows, page)+delta, 0, maxOffset)
+	m.follow = m.outScroll >= maxOffset
 	return m
 }

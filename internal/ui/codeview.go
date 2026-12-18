@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/mattn/go-runewidth"
 
 	"github.com/StarkDroid/Bento-Terminal/internal/syntax"
 )
@@ -284,19 +284,6 @@ func renderSpans(spans []codeSpan, limit int, bg lipgloss.TerminalColor, cursor 
 	return b.String(), used
 }
 
-// writeStyled draws as much of text as fits and returns what is left.
-func writeStyled(b *strings.Builder, style lipgloss.Style, text string, limit, used int) (int, string) {
-	if text == "" || used >= limit {
-		return used, ""
-	}
-	head, rest := cutWidth(text, limit-used)
-	if head == "" {
-		return used, rest
-	}
-	b.WriteString(style.Render(head))
-	return used + lipgloss.Width(head), rest
-}
-
 // cellOffset returns the screen cell of a rune column, with tabs expanded.
 func cellOffset(line string, col int) int {
 	runes := []rune(line)
@@ -312,24 +299,8 @@ func runeCells(r rune) int {
 	if r == '\t' {
 		return 4
 	}
-	w := lipgloss.Width(string(r))
-	if w < 1 {
-		return 1
+	if w := runewidth.RuneWidth(r); w > 0 {
+		return w
 	}
-	return w
-}
-
-// splitAtCell cuts text at the rune covering target, splitting it into the
-// text before the rune, the rune itself, and the text after it.
-func splitAtCell(text string, target int) (head, mid, tail string) {
-	used := 0
-	for i, r := range text {
-		w := runeCells(r)
-		if target < used+w {
-			_, size := utf8.DecodeRuneInString(text[i:])
-			return text[:i], text[i : i+size], text[i+size:]
-		}
-		used += w
-	}
-	return text, "", ""
+	return 1
 }

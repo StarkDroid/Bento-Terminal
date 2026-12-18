@@ -60,8 +60,8 @@ func TestBuildOutputCannotClearTheScreen(t *testing.T) {
 			t.Fatalf("build output kept an escape sequence: %q", line)
 		}
 	}
-	if !strings.Contains(m.output.View(), "runningdone") {
-		t.Fatalf("build output lost the text: %q", m.output.View())
+	if n := len(m.outLines); n == 0 || !strings.Contains(m.outLines[n-1], "runningdone") {
+		t.Fatalf("build output lost the text: %q", m.outLines)
 	}
 }
 

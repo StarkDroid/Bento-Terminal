@@ -542,7 +542,7 @@ func (m Model) aiInstallLines(width, height int) []string {
 	if start < 0 {
 		start = 0
 	}
-	return strings.Split(windowLines(stylePlain(m.aiLines, width), start, width, height), "\n")
+	return strings.Split(windowStyled(m.aiLines, start, width, height), "\n")
 }
 
 // renderAgentScreen turns the emulator's cells into styled rows. Only the
