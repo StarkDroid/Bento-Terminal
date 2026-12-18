@@ -10,7 +10,6 @@ import (
 	"github.com/creack/pty"
 )
 
-// startProcess runs the command on a Unix pseudo-terminal.
 func startProcess(spec processSpec) (termProcess, error) {
 	cmd := exec.Command(spec.command)
 	cmd.Dir = spec.dir
@@ -44,8 +43,6 @@ func (p *unixProcess) Wait() error {
 	return p.cmd.Wait()
 }
 
-// Close ends the agent's whole process group. The pseudo-terminal starts the
-// child as a session leader, so the group id is the child's pid.
 func (p *unixProcess) Close() error {
 	if p.cmd.Process != nil {
 		if pgid, err := syscall.Getpgid(p.cmd.Process.Pid); err == nil {

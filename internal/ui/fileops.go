@@ -11,9 +11,6 @@ import (
 	"github.com/StarkDroid/Bento-Terminal/internal/files"
 )
 
-// openFileOp starts a rename, move, copy, or delete prompt for the selected
-// tree row. The source is captured now so the prompt still works if the tree
-// refreshes underneath it.
 func (m Model) openFileOp(kind fileOpKind) Model {
 	row, ok := m.selectedFileRow()
 	if !ok {
@@ -33,7 +30,6 @@ func (m Model) openFileOp(kind fileOpKind) Model {
 	return m
 }
 
-// selectedFileRow is the tree row under the file cursor.
 func (m Model) selectedFileRow() (files.Row, bool) {
 	if m.tree == nil {
 		return files.Row{}, false
@@ -45,8 +41,6 @@ func (m Model) selectedFileRow() (files.Row, bool) {
 	return rows[m.fileCursor], true
 }
 
-// onFileOpKey edits the destination path and runs the operation on enter. A
-// delete is confirmed with enter or y and cancelled with esc or n.
 func (m Model) onFileOpKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.Type {
 	case tea.KeyEsc, tea.KeyCtrlC:
@@ -88,8 +82,6 @@ func (m Model) onFileOpKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// applyFileOp runs the selected operation and refreshes the tree, the preview,
-// and the git snapshot.
 func (m Model) applyFileOp() (tea.Model, tea.Cmd) {
 	src := m.fileOpSource
 	dst := strings.TrimSpace(m.fileOpInput)
@@ -120,8 +112,6 @@ func (m Model) applyFileOp() (tea.Model, tea.Cmd) {
 	return m, loadGitCmd(m.root)
 }
 
-// afterFileOp keeps the preview and the file cursor on the moved or copied
-// file, and closes the preview when the file it showed was deleted.
 func (m Model) afterFileOp(src, dst string) Model {
 	if m.previewKind == previewFile && withinRel(m.previewPath, src) {
 		switch m.fileOpKind {
@@ -159,7 +149,6 @@ func (m Model) afterFileOp(src, dst string) Model {
 	return m
 }
 
-// withinRel reports whether rel is path itself or sits under it.
 func withinRel(rel, path string) bool {
 	if path == "" {
 		return false
@@ -167,7 +156,6 @@ func withinRel(rel, path string) bool {
 	return rel == path || strings.HasPrefix(rel, path+"/")
 }
 
-// fileOpTitle is the prompt heading.
 func (m Model) fileOpTitle() string {
 	switch m.fileOpKind {
 	case fileOpRename:
@@ -182,7 +170,6 @@ func (m Model) fileOpTitle() string {
 	return "File"
 }
 
-// fileOpVerb is the action word used in the prompt hint.
 func (m Model) fileOpVerb() string {
 	switch m.fileOpKind {
 	case fileOpRename:
@@ -197,7 +184,6 @@ func (m Model) fileOpVerb() string {
 	return "apply"
 }
 
-// fileOpView is the modal prompt for rename, move, copy, and delete.
 func (m Model) fileOpView() string {
 	innerW := m.width - 6
 	if innerW > 64 {
@@ -240,7 +226,6 @@ func (m Model) fileOpView() string {
 	)
 }
 
-// fileOpInputLine draws the editable destination path.
 func (m Model) fileOpInputLine(width int) string {
 	text := truncateCells(" "+m.fileOpInput+"▌", width)
 	return lipgloss.NewStyle().

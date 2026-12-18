@@ -11,9 +11,6 @@ import (
 	"github.com/StarkDroid/Bento-Terminal/internal/syntax"
 )
 
-// sourceLines returns the lines the preview draws. While a file is being edited
-// they come from the edit buffer, which keeps a trailing empty line so a file
-// can grow.
 func (m Model) sourceLines() []string {
 	if m.previewEditing && m.previewEditLines != nil {
 		return m.previewEditLines
@@ -21,7 +18,6 @@ func (m Model) sourceLines() []string {
 	return fileLines(m.previewRaw)
 }
 
-// openFile previews a project-relative path and resets the editor state.
 func (m Model) openFile(rel, name string) Model {
 	body, err := files.Preview(filepath.Join(m.root, filepath.FromSlash(rel)))
 	m.previewKind = previewFile
@@ -59,8 +55,6 @@ func (m Model) openFile(rel, name string) Model {
 	return m
 }
 
-// startEditing turns the open text file into an editable buffer with the caret
-// at its current line.
 func (m Model) startEditing() Model {
 	if m.previewKind != previewFile || !m.previewNumbered {
 		return m
@@ -82,8 +76,6 @@ func (m Model) startEditing() Model {
 	return m.scrollPreview()
 }
 
-// leaveEditing keeps the buffer in the preview, marks the title dirty, and
-// restores folding and highlighting.
 func (m Model) leaveEditing() Model {
 	if !m.previewEditing {
 		return m
@@ -96,8 +88,6 @@ func (m Model) leaveEditing() Model {
 	return m.scrollPreview()
 }
 
-// syncEditRaw copies the edit buffer into the preview text so the rendered
-// preview and an unsaved file still agree.
 func (m Model) syncEditRaw() Model {
 	if m.previewEditLines == nil {
 		return m
@@ -107,8 +97,6 @@ func (m Model) syncEditRaw() Model {
 	return m
 }
 
-// onEditorKey is the editor mode of the preview pane. Printable keys type,
-// arrows move the caret, enter splits a line, and ctrl+s saves.
 func (m Model) onEditorKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if msg.Type == tea.KeyCtrlF {
 		return m.openFind(), nil
@@ -154,7 +142,6 @@ func (m Model) onEditorKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// editInsert types text at the caret.
 func (m Model) editInsert(text string) Model {
 	if !m.previewEditing || m.previewCursor < 0 || m.previewCursor >= len(m.previewEditLines) {
 		return m
@@ -171,7 +158,6 @@ func (m Model) editInsert(text string) Model {
 	return m.afterEdit()
 }
 
-// editNewline splits the caret line in two.
 func (m Model) editNewline() Model {
 	if !m.previewEditing || m.previewCursor < 0 || m.previewCursor >= len(m.previewEditLines) {
 		return m
@@ -188,8 +174,6 @@ func (m Model) editNewline() Model {
 	return m.afterEdit()
 }
 
-// editBackspace removes the character before the caret, joining lines at a
-// line start.
 func (m Model) editBackspace() Model {
 	if !m.previewEditing || m.previewCursor < 0 || m.previewCursor >= len(m.previewEditLines) {
 		return m
@@ -218,8 +202,6 @@ func (m Model) editBackspace() Model {
 	return m.afterEdit()
 }
 
-// editDelete removes the character at the caret, joining the next line when the
-// caret sits at a line end.
 func (m Model) editDelete() Model {
 	if !m.previewEditing || m.previewCursor < 0 || m.previewCursor >= len(m.previewEditLines) {
 		return m
@@ -244,8 +226,6 @@ func (m Model) editDelete() Model {
 	return m.afterEdit()
 }
 
-// afterEdit marks the buffer dirty, re-highlights it, and keeps the caret on
-// screen.
 func (m Model) afterEdit() Model {
 	m.previewDirty = true
 	m.previewSaved = false
@@ -255,8 +235,6 @@ func (m Model) afterEdit() Model {
 	return m.scrollPreview()
 }
 
-// savePreview writes the edit buffer back to its file and refreshes the tree
-// and git summary.
 func (m Model) savePreview() (tea.Model, tea.Cmd) {
 	if m.previewKind != previewFile || m.previewPath == "" {
 		return m, nil
@@ -289,7 +267,6 @@ func (m Model) savePreview() (tea.Model, tea.Cmd) {
 	return m, loadGitCmd(m.root)
 }
 
-// openNewFile shows the new-file prompt over the grid.
 func (m Model) openNewFile() Model {
 	m.newFileOpen = true
 	m.newFilePath = ""
@@ -299,8 +276,6 @@ func (m Model) openNewFile() Model {
 	return m
 }
 
-// onNewFileKey edits the new-file path, creates the file on enter, and closes
-// on escape.
 func (m Model) onNewFileKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.Type {
 	case tea.KeyEsc, tea.KeyCtrlC:
@@ -327,8 +302,6 @@ func (m Model) onNewFileKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// createNewFile makes the typed path, opens it, and starts editing so the first
-// line can be written straight away.
 func (m Model) createNewFile() (tea.Model, tea.Cmd) {
 	rel, err := files.Create(m.root, m.newFilePath)
 	if err != nil {

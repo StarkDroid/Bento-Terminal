@@ -73,7 +73,6 @@ func (m Model) View() string {
 	return lipgloss.JoinVertical(lipgloss.Left, top, gapRow(m.width), bottom, m.renderStatus(lay.Status.W))
 }
 
-// expandedView draws only the focused pane, filling the whole expand box.
 func (m Model) expandedView(b box) string {
 	switch m.focus {
 	case PaneMain:
@@ -92,7 +91,6 @@ func (m Model) expandedView(b box) string {
 	return ""
 }
 
-// paneChip is the pane's jump hint, drawn at the right of its title bar.
 func paneChip(p Pane, focused bool) piece {
 	fg := lipgloss.TerminalColor(colorSandDim)
 	if focused {
@@ -101,7 +99,6 @@ func paneChip(p Pane, focused bool) piece {
 	return pieceText(fmt.Sprintf(" %d ", int(p)+1), fg, colorSelectDim)
 }
 
-// titleLine draws a plain pane title with the shortcut chip on the right.
 func titleLine(text string, p Pane, width int, focused bool) string {
 	fg := lipgloss.TerminalColor(colorSandDim)
 	if focused {
@@ -153,9 +150,6 @@ func (m Model) renderMain(width, height int) string {
 	return renderPanel(title, body, width, height, focused)
 }
 
-// fileTab draws the open file as the active tab: icon, name, language badge,
-// and the save marker. Its width does not depend on focus, so click zones can
-// measure it.
 func (m Model) fileTab(focused bool) piece {
 	fg, bg := tabColors(true, focused)
 	text := func(s string, color lipgloss.TerminalColor) piece {
@@ -190,8 +184,6 @@ func (m Model) fileTab(focused bool) piece {
 	return chip(bg, parts)
 }
 
-// newFileTab draws the new-file button as an inactive tab sitting directly
-// after the open file's tab, the way a browser keeps its new-tab button.
 func (m Model) newFileTab(focused bool) piece {
 	_, bg := tabColors(false, focused)
 	label := lipgloss.TerminalColor(colorSandDim)
@@ -204,7 +196,6 @@ func (m Model) newFileTab(focused bool) piece {
 	})
 }
 
-// fileTitle draws the open file's tab and the new-file tab beside it.
 func (m Model) fileTitle(width int, focused bool) string {
 	parts := []piece{m.fileTab(focused)}
 	if !m.previewEditing {
@@ -259,8 +250,6 @@ func (m Model) homeBody(width, height int) string {
 	}
 	innerW := boxW - 2
 	if innerW < 6 {
-		// Too narrow for the box; keep the information readable with a solid
-		// background instead of a clipped border.
 		rows := []string{name, branch, systems, "", hint}
 		for i, line := range rows {
 			rows[i] = lipgloss.NewStyle().
@@ -350,8 +339,6 @@ func (m Model) fileLine(row files.Row, width int, selected bool) string {
 	return paintRow(" "+shiftLabel(label, width-1), width, selected, m.focus == PaneFiles)
 }
 
-// shiftLabel clips a too-long label from the left, marking the cut with an
-// ellipsis, so the end of a deep path (the file name) stays visible.
 func shiftLabel(label string, width int) string {
 	if width < 1 {
 		return ""
@@ -439,8 +426,6 @@ func (m Model) renderHistory(width, height int) string {
 	return renderPanel(m.historyTitle(bodyW), strings.Join(lines, "\n"), width, height, focused)
 }
 
-// diffTitle is the Main title for a working-tree patch: the path plus the
-// added and removed line counts.
 func (m Model) diffTitle() string {
 	title := " ± " + m.previewTitle
 	added, removed := diffStat(m.previewRaw)
@@ -450,8 +435,6 @@ func (m Model) diffTitle() string {
 	return title
 }
 
-// historyTitle draws the History and Changes tabs, with a change count on the
-// right while Changes is visible.
 func (m Model) historyTitle(width int) string {
 	focused := m.focus == PaneHistory
 	left := []piece{
@@ -468,7 +451,6 @@ func (m Model) historyTitle(width int) string {
 	return joinLeftRight(width, colorPanel, left, right)
 }
 
-// changeLines lists the working-tree changes, or a note when the tree is clean.
 func (m Model) changeLines(width, height int) []string {
 	changes := m.gitSnap.Status.Files
 	if len(changes) == 0 {
@@ -486,8 +468,6 @@ func (m Model) changeLines(width, height int) []string {
 	return lines
 }
 
-// changeLine shows the porcelain code and path, with renames rendered as
-// "old → new".
 func (m Model) changeLine(f git.FileStatus, width int, selected bool) string {
 	if width < 1 {
 		return ""
@@ -639,7 +619,6 @@ func (m Model) buildTitle(width int) string {
 	return joinLeftRight(width, colorPanel, left, right)
 }
 
-// buildTabAt maps an inner title cell to a build tab.
 func (m Model) buildTabAt(rel int) (buildTab, bool) {
 	start := m.runGlyph(m.buildState, false).width + lipgloss.Width(" Build ")
 	if rel >= start && rel < start+lipgloss.Width(" Commands ") {
@@ -652,8 +631,6 @@ func (m Model) buildTabAt(rel int) (buildTab, bool) {
 	return 0, false
 }
 
-// runGlyph is the state marker in a panel title: a spinner while running, a
-// tick or cross after a run, and the panel glyph when idle.
 func (m Model) runGlyph(state runState, focused bool) piece {
 	switch state {
 	case stateRunning:
@@ -702,8 +679,6 @@ func (m Model) terminalTitle(width int) string {
 	return joinLeftRight(width, colorPanel, left, right)
 }
 
-// terminalTabAt maps an inner title cell to a shell tab. The second result is
-// true for the + tab, which creates a new shell.
 func (m Model) terminalTabAt(rel int) (int, bool, bool) {
 	start := m.runGlyph(m.termState, false).width + lipgloss.Width(" Terminal ")
 	for i := range m.termTabs {
@@ -719,8 +694,6 @@ func (m Model) terminalTabAt(rel int) (int, bool, bool) {
 	return 0, false, false
 }
 
-// renderTerminal draws the terminal scrollback, the command prompt, and the
-// footer. The prompt always has the keyboard.
 func (m Model) renderTerminal(width, height int) string {
 	focused := m.focus == PaneTerminal
 	innerW := width - 2
@@ -764,8 +737,6 @@ func (m Model) terminalBlock(width, height int) string {
 	return strings.Join(out, "\n")
 }
 
-// paintTermRow styles one display row of the terminal buffer, highlighting
-// the part under the mouse selection.
 func (m Model) paintTermRow(row termRow, width int) string {
 	base := lipgloss.NewStyle().Foreground(colorSand).Background(colorPanel)
 	sel := lipgloss.NewStyle().Foreground(colorSand).Background(colorSelect)
@@ -785,8 +756,6 @@ func (m Model) paintTermRow(row termRow, width int) string {
 	return b.String()
 }
 
-// terminalPrompt draws "$" and the input with a block caret. The input scrolls
-// horizontally so the caret stays visible in a long command.
 func (m Model) terminalPrompt(width int) string {
 	if width < 1 {
 		return ""
@@ -834,15 +803,11 @@ func (m Model) outputBlock(width, height int) string {
 	return windowStyled(m.outLines, m.outOffset(len(m.outLines), height), width, height)
 }
 
-// footerHint is one shortcut in a pane footer: the keys to press and what they
-// do. Keys and labels are painted separately so the binding reads first.
 type footerHint struct {
 	key   string
 	label string
 }
 
-// footerColours returns the key and label colours for a footer. The focused
-// pane is brighter, and the key is always a different colour from its label.
 func footerColours(focused bool) (key, label lipgloss.TerminalColor) {
 	if focused {
 		return colorLagoonBright, colorSand
@@ -950,7 +915,6 @@ func (m Model) footerHints(p Pane) []footerHint {
 	return []footerHint{{"?", "keys"}}
 }
 
-// newFileView is the modal prompt for a new project path.
 func (m Model) newFileView() string {
 	innerW := m.width - 6
 	if innerW > 64 {

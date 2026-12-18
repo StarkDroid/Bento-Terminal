@@ -5,8 +5,6 @@ import (
 	"testing"
 )
 
-// TestTerminalBufferStaysCapped checks that a long-running command cannot
-// grow the terminal buffer without bound.
 func TestTerminalBufferStaysCapped(t *testing.T) {
 	m := New(t.TempDir(), "test")
 	m.width, m.height = 120, 32
@@ -18,7 +16,6 @@ func TestTerminalBufferStaysCapped(t *testing.T) {
 	}
 }
 
-// TestBuildOutputStaysCapped does the same for the Build output buffer.
 func TestBuildOutputStaysCapped(t *testing.T) {
 	m := New(t.TempDir(), "test")
 	m.width, m.height = 120, 32
@@ -30,8 +27,6 @@ func TestBuildOutputStaysCapped(t *testing.T) {
 	}
 }
 
-// TestBuildOutputScrollFollows checks that scrolling up stops following and
-// paging back down re-follows.
 func TestBuildOutputScrollFollows(t *testing.T) {
 	m := New(t.TempDir(), "test")
 	m.width, m.height = 120, 32
@@ -53,8 +48,6 @@ func TestBuildOutputScrollFollows(t *testing.T) {
 	}
 }
 
-// TestTermRowsNoAllocations guards the wrapping hot path: it runs per frame
-// over the whole buffer.
 func TestTermRowsNoAllocations(t *testing.T) {
 	m := New(t.TempDir(), "test")
 	line := strings.Repeat("hello world ", 8)
@@ -64,8 +57,6 @@ func TestTermRowsNoAllocations(t *testing.T) {
 	allocs := testing.AllocsPerRun(10, func() {
 		_ = m.termRows(80)
 	})
-	// The wrapped rows themselves are allocated; what must not happen is an
-	// allocation per rune. 500 lines of 96 runes wrap to ~600 rows.
 	if allocs > 1500 {
 		t.Fatalf("termRows allocated %.0f times, expected about one per row", allocs)
 	}

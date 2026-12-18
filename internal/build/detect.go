@@ -10,32 +10,25 @@ import (
 	"strings"
 )
 
-// Mode selects the build pane list.
 type Mode int
 
 const (
-	// ModeAuto lists commands detected from project files.
 	ModeAuto Mode = iota
-	// ModeManual lists the primary run commands for detected ecosystems.
 	ModeManual
 )
 
-// Command is a runnable command shown in the build pane.
 type Command struct {
 	Name   string
 	Argv   []string
 	Source string
 }
 
-// Result is the automatic and manual command lists for a project root.
 type Result struct {
 	Auto    []Command
 	Manual  []Command
 	Systems []string
 }
 
-// Inspect reads project files under root and returns detected commands.
-// It does not execute build tools.
 func Inspect(root string) Result {
 	var result Result
 	if text, ok := readFile(filepath.Join(root, "Cargo.toml")); ok {

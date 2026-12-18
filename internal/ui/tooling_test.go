@@ -331,7 +331,6 @@ func TestFileOpPromptsRender(t *testing.T) {
 	}
 }
 
-// selectRow puts the file cursor on a tree row by name.
 func selectRow(t *testing.T, m *Model, name string) {
 	t.Helper()
 	if m.tree == nil {

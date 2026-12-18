@@ -14,7 +14,7 @@ func TestFileWindowCentersSelection(t *testing.T) {
 		{0, 100, 10, 0},
 		{50, 100, 10, 45},
 		{99, 100, 10, 90},
-		{3, 4, 10, 0}, // everything fits
+		{3, 4, 10, 0},
 		{5, 100, 1, 5},
 		{5, 100, 0, 0},
 	}

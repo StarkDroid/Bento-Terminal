@@ -14,26 +14,19 @@ import (
 	upd "github.com/StarkDroid/Bento-Terminal/internal/update"
 )
 
-// clickStamp remembers the last mouse press so a second press on the same cell
-// can be told apart as a double click.
 type clickStamp struct {
 	at   time.Time
 	x, y int
 	pane Pane
 }
 
-// doubleClickWindow is how long two presses on the same cell still count as
-// one double click.
 const doubleClickWindow = 400 * time.Millisecond
 
-// isDoubleClick reports whether a press at the same cell and pane repeats the
-// previous one quickly enough to be a double click.
 func (m Model) isDoubleClick(p Pane, x, y int) bool {
 	c := m.lastClick
 	return c.pane == p && c.x == x && c.y == y && !c.at.IsZero() && time.Since(c.at) < doubleClickWindow
 }
 
-// toggleExpand maximizes the focused pane or restores the dashboard.
 func (m Model) toggleExpand() Model {
 	m.expanded = !m.expanded
 	m.termNote = ""
@@ -75,7 +68,6 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case treeWatchReadyMsg:
 		if msg.err != nil || msg.tw == nil {
-			// Without a watcher the 3 s tick keeps the tree fresh.
 			return m, nil
 		}
 		m.watch = msg.tw
@@ -162,8 +154,6 @@ func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.recentOpen {
 		return m.onRecentKey(msg)
 	}
-	// The ctrl+x chord jumps panes from anywhere, even while a text input or
-	// an agent owns the keyboard. Alt+number stays as an alias.
 	if !m.paletteOpen && !m.settingsOpen {
 		if m.panePending {
 			m.panePending = false
@@ -182,8 +172,6 @@ func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m.runAction(a.id)
 		}
 	}
-	// A running agent owns its panel's keys, but Bento keeps the keys that
-	// leave the panel: tab, shift+tab, ctrl+z, and ctrl+a.
 	if m.aiSession != nil && m.focus == PaneAI && !m.paletteOpen && !m.settingsOpen {
 		if key.Matches(msg, m.keys.Next) {
 			m.focus = m.nextPane(1)
@@ -240,8 +228,6 @@ func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// onMouse focuses a pane on click and lets the pointer move the selection, fold
-// a block, or scroll a list.
 func (m Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	if m.updateOpen {
 		return m.onUpdateMouse(msg)
@@ -270,7 +256,6 @@ func (m Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			m.focus = pane
 			return m.toggleExpand(), nil
 		}
-		// A double click inside a pane body picks the word under the pointer.
 		if double && msg.Y >= lay.bodyTop(pane) {
 			switch {
 			case pane == PaneTerminal:
@@ -280,7 +265,6 @@ func (m Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			}
 		}
 	}
-	// A drag in the terminal output selects text; release copies it.
 	if m.termDrag {
 		switch msg.Action {
 		case tea.MouseActionMotion:
@@ -416,9 +400,6 @@ func (m Model) click(pane Pane, x, y int, lay layout) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// newFileTabAt reports whether an inner title cell lands on the new-file tab.
-// The tab sits directly after the file tab, so its range depends on the name.
-// A long name can push the tab past the right edge; the clipped part is dead.
 func (m Model) newFileTabAt(rel, width int) bool {
 	start := m.fileTab(false).width
 	end := start + m.newFileTab(false).width
@@ -428,8 +409,6 @@ func (m Model) newFileTabAt(rel, width int) bool {
 	return rel >= start && rel < end
 }
 
-// historyTabAt maps an inner title cell to a history tab. Tabs are drawn as
-// " ⎇ " then " History " and " Changes ".
 func historyTabAt(rel int) (historyTab, bool) {
 	switch {
 	case rel >= 3 && rel < 12:
@@ -453,9 +432,6 @@ func (m Model) wheel(pane Pane, delta int) Model {
 		}
 	case PaneFiles:
 		if m.tree != nil {
-			// The tree and history move their selection rather than a
-			// viewport, so the wheel is inverted to match the panes that
-			// scroll content.
 			m = m.moveFile(-delta)
 		}
 	case PaneHistory:
@@ -511,7 +487,6 @@ func (m Model) openCommit() (tea.Model, tea.Cmd) {
 	return m.reflowPreview(true), nil
 }
 
-// openChange previews the patch for the selected working-tree change.
 func (m Model) openChange() (tea.Model, tea.Cmd) {
 	files := m.gitSnap.Status.Files
 	if !m.gitSnap.Repo || m.changeCursor < 0 || m.changeCursor >= len(files) {
@@ -533,8 +508,6 @@ func (m Model) openChange() (tea.Model, tea.Cmd) {
 	return m.reflowPreview(true), nil
 }
 
-// resetPreviewState clears the editor and language fields when a commit or a
-// patch replaces a file in the preview.
 func (m Model) resetPreviewState() Model {
 	m.previewNumbered = false
 	m.previewDiffPath = ""
@@ -555,8 +528,6 @@ func (m Model) resetPreviewState() Model {
 	return m
 }
 
-// closePreview drops the open file, commit, or patch from Main and returns to
-// the home view.
 func (m Model) closePreview() Model {
 	m.previewKind = previewNone
 	m.previewTitle = ""
@@ -572,7 +543,6 @@ func (m Model) closePreview() Model {
 	return m
 }
 
-// openHistorySelection opens a commit or a patch depending on the visible tab.
 func (m Model) openHistorySelection() (tea.Model, tea.Cmd) {
 	if m.historyTab == histTabChanges {
 		return m.openChange()
@@ -580,8 +550,6 @@ func (m Model) openHistorySelection() (tea.Model, tea.Cmd) {
 	return m.openCommit()
 }
 
-// switchHistoryTab flips between commits and changes; the direction is kept so
-// the two tab keys stay symmetric.
 func (m Model) switchHistoryTab(delta int) Model {
 	if delta == 0 {
 		return m
@@ -594,7 +562,6 @@ func (m Model) switchHistoryTab(delta int) Model {
 	return m
 }
 
-// moveHistory moves the cursor of the visible history tab.
 func (m Model) moveHistory(delta int) Model {
 	if m.historyTab == histTabChanges {
 		return m.moveChange(delta)
@@ -646,8 +613,6 @@ func (m Model) movePreview(delta int) Model {
 	return m.scrollPreview()
 }
 
-// movePreviewCol moves the caret one character, wrapping at the ends of
-// visible lines so arrow keys feel like a code editor.
 func (m Model) movePreviewCol(delta int) Model {
 	if m.previewKind != previewFile || len(m.previewVisible) == 0 {
 		return m
@@ -769,7 +734,6 @@ func (m Model) moveFile(delta int) Model {
 	return m
 }
 
-// fileBodyHeight is the number of visible rows in the files list.
 func (m Model) fileBodyHeight() int {
 	h := m.layout().paneBox(PaneFiles).H - 4
 	if h < 0 {
@@ -778,8 +742,6 @@ func (m Model) fileBodyHeight() int {
 	return h
 }
 
-// fileWindow is the first visible row of the files list. The selection stays
-// near the middle of the pane, so a deep tree keeps its context in view.
 func (m Model) fileWindow(rows, height int) int {
 	if height < 1 || rows <= height {
 		return 0
@@ -923,8 +885,6 @@ func (m Model) onDone(msg runDoneMsg) (tea.Model, tea.Cmd) {
 		m = m.appendRun("✗ cancelled")
 	case msg.err == nil:
 		m = m.setRunState(stateOK)
-		// The terminal already shows the command's output; a done marker
-		// there would only add noise after every run.
 		if m.runTarget != targetTerminal {
 			m = m.appendRun("✓ done")
 		}
@@ -940,8 +900,6 @@ func (m Model) onDone(msg runDoneMsg) (tea.Model, tea.Cmd) {
 		case msg.err != nil:
 			m = m.appendTerm("✗ Update failed. Run the command manually in the terminal.")
 		default:
-			// The command exited zero; confirm the binary on disk actually
-			// changed before offering a restart.
 			m.updateVerifying = true
 			return m, checkBinaryVersionCmd(upd.LaunchPath())
 		}
@@ -952,13 +910,11 @@ func (m Model) onDone(msg runDoneMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// maxOutLines bounds the build output scrollback.
 const maxOutLines = 4000
 
 func (m Model) appendOut(line string) Model {
 	clean := sanitizeLine(line)
 	if line != "" && clean == "" {
-		// The command wrote nothing but control sequences.
 		return m
 	}
 	m.outLines = append(m.outLines, clean)
@@ -972,7 +928,6 @@ func (m Model) appendOut(line string) Model {
 	return m
 }
 
-// outOffset is the first visible build output row.
 func (m Model) outOffset(rows, height int) int {
 	maxOffset := max(0, rows-height)
 	if m.follow {
@@ -981,9 +936,6 @@ func (m Model) outOffset(rows, height int) int {
 	return clamp(m.outScroll, 0, maxOffset)
 }
 
-// refreshDiff reloads an open patch after the git snapshot changes, so the
-// diff keeps following edits made while it is on screen. When the path is no
-// longer modified it falls back to the same empty state git.Diff uses.
 func (m Model) refreshDiff() (Model, tea.Cmd) {
 	if m.previewKind != previewDiff || m.previewDiffPath == "" {
 		return m, nil

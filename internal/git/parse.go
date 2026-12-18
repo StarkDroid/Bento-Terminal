@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-// Status is a branch and worktree summary from git status --porcelain=v2 --branch.
-// Untracked paths count as unstaged.
 type Status struct {
 	Branch   string
 	Upstream string
@@ -20,12 +18,9 @@ type Status struct {
 	Stash    int
 	Detached bool
 	Dirty    map[string]struct{}
-	// Files lists each changed path in the order git reports it.
-	Files []FileStatus
+	Files    []FileStatus
 }
 
-// FileStatus is one changed path. Index is the staged code and Worktree is the
-// unstaged code, using the porcelain-v2 letters ('.' means unchanged).
 type FileStatus struct {
 	Path      string
 	OrigPath  string
@@ -35,17 +30,14 @@ type FileStatus struct {
 	Unmerged  bool
 }
 
-// Staged reports whether the index differs from HEAD.
 func (f FileStatus) Staged() bool {
 	return !f.Untracked && f.Index != 0 && f.Index != '.' && f.Index != ' '
 }
 
-// Unstaged reports whether the working tree differs from the index.
 func (f FileStatus) Unstaged() bool {
 	return !f.Untracked && f.Worktree != 0 && f.Worktree != '.' && f.Worktree != ' '
 }
 
-// Code renders the two status columns, for example "M ", " M", or "??".
 func (f FileStatus) Code() string {
 	if f.Untracked {
 		return "??"
@@ -60,14 +52,12 @@ func (f FileStatus) Code() string {
 	return string([]byte{x, y})
 }
 
-// Commit is one git log row.
 type Commit struct {
 	Hash    string
 	Subject string
 	When    time.Time
 }
 
-// ParseStatus parses porcelain v2 output that includes the branch header.
 func ParseStatus(out string) (Status, error) {
 	st := Status{Dirty: map[string]struct{}{}}
 	if strings.TrimSpace(out) == "" {
@@ -209,7 +199,6 @@ func fileStatus(xy, path, orig string) FileStatus {
 	return fs
 }
 
-// ParseLog parses lines of hash, unix seconds, and subject separated by tabs.
 func ParseLog(out string) ([]Commit, error) {
 	if strings.TrimSpace(out) == "" {
 		return nil, nil
@@ -237,7 +226,6 @@ func ParseLog(out string) ([]Commit, error) {
 	return commits, nil
 }
 
-// FormatWhen renders a short relative time, or a month-day date after two weeks.
 func FormatWhen(t, now time.Time) string {
 	if t.After(now) {
 		return t.Format("Jan 2")
@@ -261,7 +249,6 @@ func FormatWhen(t, now time.Time) string {
 	}
 }
 
-// CountLines counts non-empty lines, used for git stash list.
 func CountLines(out string) int {
 	n := 0
 	for _, line := range strings.Split(out, "\n") {

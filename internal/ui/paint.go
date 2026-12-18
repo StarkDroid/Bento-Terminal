@@ -44,8 +44,6 @@ func joinPieces(width int, bg lipgloss.TerminalColor, parts []piece) string {
 	return b.String()
 }
 
-// joinLeftRight puts left parts at the start, right parts at the end, and fills
-// the space between them. The gap collapses when the parts do not fit.
 func joinLeftRight(width int, bg lipgloss.TerminalColor, left, right []piece) string {
 	if width < 1 {
 		return ""
@@ -73,8 +71,6 @@ func joinLeftRight(width int, bg lipgloss.TerminalColor, left, right []piece) st
 	return joinPieces(width, bg, parts)
 }
 
-// tabColors picks the text and fill for a tab. The active tab is the lighter
-// chip, so it stands apart from both the title bar and the inactive tabs.
 func tabColors(active, focused bool) (lipgloss.TerminalColor, lipgloss.TerminalColor) {
 	switch {
 	case active && focused:
@@ -86,9 +82,6 @@ func tabColors(active, focused bool) (lipgloss.TerminalColor, lipgloss.TerminalC
 	}
 }
 
-// chip wraps styled parts in one cell of fill on each side, so a run of text
-// reads as a tab rather than as part of the title bar. Each part must already
-// paint bg.
 func chip(bg lipgloss.TerminalColor, parts []piece) piece {
 	pad := lipgloss.NewStyle().Background(bg).Render(" ")
 	var b strings.Builder
@@ -104,7 +97,6 @@ func chip(bg lipgloss.TerminalColor, parts []piece) piece {
 	return piece{view: b.String(), width: width}
 }
 
-// tabPiece draws one tab label for a pane title.
 func tabPiece(label string, active, focused bool) piece {
 	fg, bg := tabColors(active, focused)
 	style := lipgloss.NewStyle().Foreground(fg).Background(bg)
@@ -114,9 +106,6 @@ func tabPiece(label string, active, focused bool) piece {
 	return chip(bg, []piece{{view: style.Render(label), width: lipgloss.Width(label)}})
 }
 
-// tabPieceDisabled draws the + tab when the pane is too narrow for another
-// tab. It keeps the same cell width as a normal tab so the title does not
-// shift when the limit is reached.
 func tabPieceDisabled(focused bool) piece {
 	fg := colorMoss
 	if focused {
@@ -203,8 +192,6 @@ func fitBlock(body string, width, height int) string {
 	out := make([]string, height)
 	for i := 0; i < height; i++ {
 		if i < len(lines) && lines[i] != "" {
-			// A panel is a fixed grid: a long line must be cut here rather
-			// than wrapped later, or the block would outgrow its box.
 			out[i] = ansi.Truncate(lines[i], width, "")
 			continue
 		}
@@ -274,8 +261,6 @@ func windowLines(lines []string, offset, width, height int) string {
 	return strings.Join(out, "\n")
 }
 
-// windowStyled draws height styled rows starting at offset. Only the visible
-// rows are styled, so a long buffer costs the same as a short one.
 func windowStyled(lines []string, offset, width, height int) string {
 	if height <= 0 {
 		return ""

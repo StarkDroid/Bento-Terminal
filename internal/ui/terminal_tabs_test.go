@@ -94,7 +94,6 @@ func TestTerminalTabClickSwitchesAndPlusAdds(t *testing.T) {
 		t.Fatalf("plus should add a tab, got %d", len(m.termTabs))
 	}
 
-	// Click the first tab.
 	next, _ = m.Update(tea.MouseMsg{
 		X: lay.Build.W + 2 + secondRel, Y: lay.TerminalBodyTop() - 1,
 		Action: tea.MouseActionPress, Button: tea.MouseButtonLeft,
@@ -151,7 +150,6 @@ func TestTerminalTabLimitTracksPaneWidth(t *testing.T) {
 		t.Fatalf("the footer should explain the limit\n%s", plain)
 	}
 
-	// A wider window has room for at least one more tab.
 	m.width = 160
 	m.termNote = ""
 	next, _ = m.newTerminalTab()

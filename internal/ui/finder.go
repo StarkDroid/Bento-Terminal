@@ -11,16 +11,12 @@ import (
 	"github.com/charmbracelet/lipgloss"
 )
 
-// fileMatch is one ranked file search result. pos holds the rune indexes that
-// matched the query, so the list can highlight them.
 type fileMatch struct {
 	path  string
 	pos   []int
 	score int
 }
 
-// rankFiles returns the files that fuzzy-match query, best first. An empty
-// query lists the files in their natural order.
 func rankFiles(files []string, query string, limit int) []fileMatch {
 	if limit < 1 {
 		return nil
@@ -60,8 +56,6 @@ func rankFiles(files []string, query string, limit int) []fileMatch {
 	return matches
 }
 
-// fuzzyPath matches query as a case-insensitive subsequence of path and scores
-// the result by consecutive runs, word starts, and basename hits.
 func fuzzyPath(path string, query []rune) ([]int, int, bool) {
 	runes := []rune(path)
 	if len(query) == 0 || len(query) > len(runes) {
@@ -113,7 +107,6 @@ func fuzzyPath(path string, query []rune) ([]int, int, bool) {
 	return pos, score, true
 }
 
-// openFinder shows the project-wide file search, loading the file list once.
 func (m Model) openFinder() (tea.Model, tea.Cmd) {
 	if m.previewEditing {
 		return m, nil
@@ -135,7 +128,6 @@ func (m Model) openFinder() (tea.Model, tea.Cmd) {
 	return m.rankFinder(), nil
 }
 
-// rankFinder recomputes the visible results for the current input.
 func (m Model) rankFinder() Model {
 	m.finderMatches = rankFiles(m.finderFiles, m.finderInput, 200)
 	if len(m.finderMatches) == 0 {
@@ -148,7 +140,6 @@ func (m Model) rankFinder() Model {
 	return m
 }
 
-// finderRows is the number of result rows the modal can show.
 func (m Model) finderRows() int {
 	rows := 10
 	if m.height > 0 {
@@ -171,7 +162,6 @@ func (m Model) moveFinder(delta int) Model {
 	return m
 }
 
-// updateFinderInput re-ranks from the top after an edit.
 func (m Model) updateFinderInput(text string, caret int) Model {
 	m.finderInput = text
 	m.finderInputCursor = caret
@@ -223,7 +213,6 @@ func (m Model) onFinderKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// finderCaret moves the input caret. The result selection has its own cursor.
 func (m *Model) finderCaret(delta int) {
 	m.finderInputCursor = clamp(m.finderInputCursor+delta, 0, len([]rune(m.finderInput)))
 }
@@ -238,7 +227,6 @@ func (m Model) openFinderSelection() (tea.Model, tea.Cmd) {
 	return m.openFile(rel, filepath.Base(rel)), nil
 }
 
-// finderView is the project file search modal.
 func (m Model) finderView() string {
 	innerW := m.width - 6
 	if innerW > 72 {
@@ -329,8 +317,6 @@ func (m Model) finderLine(match fileMatch, width int, selected bool) string {
 	return row
 }
 
-// searchPath draws a path with matched runes in the sun colour. Directories
-// stay dim so the basename reads first.
 func searchPath(path string, positions []int, width int, bg lipgloss.TerminalColor) string {
 	if width < 1 {
 		return lipgloss.NewStyle().Background(bg).Width(width).Render("")
@@ -400,7 +386,6 @@ func searchPath(path string, positions []int, width int, bg lipgloss.TerminalCol
 	return b.String()
 }
 
-// insertText puts text at cursor and returns the new value and caret.
 func insertText(value string, cursor int, text string) (string, int) {
 	runes := []rune(value)
 	cursor = clamp(cursor, 0, len(runes))
@@ -412,7 +397,6 @@ func insertText(value string, cursor int, text string) (string, int) {
 	return string(next), cursor + len(typed)
 }
 
-// deleteBefore removes the rune before cursor.
 func deleteBefore(value string, cursor int) (string, int) {
 	runes := []rune(value)
 	cursor = clamp(cursor, 0, len(runes))
@@ -425,7 +409,6 @@ func deleteBefore(value string, cursor int) (string, int) {
 	return string(next), cursor - 1
 }
 
-// deleteAt removes the rune at cursor.
 func deleteAt(value string, cursor int) (string, int) {
 	runes := []rune(value)
 	cursor = clamp(cursor, 0, len(runes))

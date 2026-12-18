@@ -7,12 +7,8 @@
 
 	let { children } = $props();
 
-	// Vite inlines this at build time. Empty means the script is not emitted,
-	// so local builds and forks stay analytics-free.
 	const goatcounter = import.meta.env.VITE_GOATCOUNTER_CODE?.trim();
 
-	// Move a soft light with a fine pointer. CSS keeps a fixed glow for touch,
-	// for reduced motion, and for the prerendered page before hydration.
 	onMount(() => {
 		if (!matchMedia('(pointer: fine)').matches) return;
 		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

@@ -6,18 +6,14 @@ import (
 	"runtime"
 )
 
-// Provider is one coding agent with a command-line interface.
 type Provider struct {
-	ID      string
-	Name    string
-	Command string
-	// Install is the shell line that installs the agent. Windows uses
-	// InstallWindows when it is set.
+	ID             string
+	Name           string
+	Command        string
 	Install        string
 	InstallWindows string
 }
 
-// InstallLine returns the install command for a platform.
 func (p Provider) InstallLine(goos string) string {
 	if goos == "windows" && p.InstallWindows != "" {
 		return p.InstallWindows
@@ -25,8 +21,6 @@ func (p Provider) InstallLine(goos string) string {
 	return p.Install
 }
 
-// providers is the catalogue shown in the AI panel. Detection is a PATH lookup
-// of Command, so a provider installed by any package manager is found.
 var providers = []Provider{
 	{
 		ID:      "claude",
@@ -80,14 +74,12 @@ var providers = []Provider{
 	},
 }
 
-// All returns the provider catalogue in display order.
 func All() []Provider {
 	out := make([]Provider, len(providers))
 	copy(out, providers)
 	return out
 }
 
-// Find returns the provider with id.
 func Find(id string) (Provider, bool) {
 	for _, p := range providers {
 		if p.ID == id {
@@ -97,7 +89,6 @@ func Find(id string) (Provider, bool) {
 	return Provider{}, false
 }
 
-// Installed reports whether the provider's command is on PATH.
 func Installed(p Provider) (string, bool) {
 	path, err := exec.LookPath(p.Command)
 	if err != nil {
@@ -106,7 +97,6 @@ func Installed(p Provider) (string, bool) {
 	return path, true
 }
 
-// Detect returns the installed providers keyed by ID, with the command path.
 func Detect() map[string]string {
 	found := make(map[string]string, len(providers))
 	for _, p := range providers {
@@ -117,7 +107,6 @@ func Detect() map[string]string {
 	return found
 }
 
-// InstallCommand returns the shell line for the current platform.
 func (p Provider) InstallCommand() string {
 	return p.InstallLine(runtime.GOOS)
 }

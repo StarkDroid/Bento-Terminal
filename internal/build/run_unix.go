@@ -9,7 +9,6 @@ import (
 	"time"
 )
 
-// shellArgv wraps a terminal line in the user's shell, falling back to sh.
 func shellArgv(script string) []string {
 	shell := os.Getenv("SHELL")
 	if shell == "" {

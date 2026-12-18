@@ -14,7 +14,6 @@ import (
 	"github.com/StarkDroid/Bento-Terminal/internal/build"
 )
 
-// aiEventKind is a message from a running agent session.
 type aiEventKind int
 
 const (
@@ -32,15 +31,12 @@ type aiEventMsg struct {
 	event aiEvent
 }
 
-// aiRow is one selectable agent. Installed agents come first.
 type aiRow struct {
 	provider  agent.Provider
 	path      string
 	installed bool
 }
 
-// aiSession is one attached coding agent. The interface lets tests drive the
-// panel without a real pseudo-terminal.
 type aiSession interface {
 	Write(p []byte) error
 	Resize(width, height int) error
@@ -49,8 +45,6 @@ type aiSession interface {
 	Close()
 }
 
-// aiRows orders installed agents first, then the rest, both in catalogue
-// order.
 func (m Model) aiRows() []aiRow {
 	all := agent.All()
 	rows := make([]aiRow, 0, len(all))
@@ -75,7 +69,6 @@ func (m Model) aiCurrent() (aiRow, bool) {
 	return rows[clamp(m.aiCursor, 0, len(rows)-1)], true
 }
 
-// toggleAI opens or closes the panel and focuses it when it opens.
 func (m Model) toggleAI() (tea.Model, tea.Cmd) {
 	if m.aiOpen {
 		m.aiOpen = false
@@ -120,7 +113,6 @@ func (m Model) aiPage() int {
 	return h
 }
 
-// aiSessionSize is the emulator size for the agent panel, in cells.
 func (m Model) aiSessionSize() (int, int) {
 	lay := m.layout()
 	if !lay.OK {
@@ -162,7 +154,6 @@ func (m Model) onAgentsDetected(found map[string]string) Model {
 	return m.clampAI()
 }
 
-// activateAI starts the selected agent, or installs it when it is missing.
 func (m Model) activateAI() (tea.Model, tea.Cmd) {
 	row, ok := m.aiCurrent()
 	if !ok {
@@ -176,8 +167,6 @@ func (m Model) activateAI() (tea.Model, tea.Cmd) {
 	return m.startAIInstall(row.provider)
 }
 
-// startAIInstall runs the provider's installer through the user's shell and
-// streams its output into the panel.
 func (m Model) startAIInstall(p agent.Provider) (tea.Model, tea.Cmd) {
 	script := p.InstallCommand()
 	if script == "" {
@@ -213,7 +202,6 @@ func (m Model) appendAILine(line string) Model {
 	return m
 }
 
-// startAISession runs the selected agent on a pseudo-terminal inside the panel.
 func (m Model) startAISession(p agent.Provider) (tea.Model, tea.Cmd) {
 	m = m.closeAISession()
 	m.aiRun++
@@ -251,10 +239,6 @@ func (m Model) startAISession(p agent.Provider) (tea.Model, tea.Cmd) {
 	return m, waitAICmd(events)
 }
 
-// onAISessionKey forwards every key to the agent except the detach chord.
-// aiWheel forwards the wheel to a running agent. Agents that request mouse
-// reporting get an SGR or X10 wheel event; the rest get PageUp/PageDown, which
-// is the usual conversation scroll in a TUI.
 func (m Model) aiWheel(delta, x, y int) (tea.Model, tea.Cmd) {
 	if m.aiSession == nil || delta == 0 {
 		return m, nil
@@ -286,8 +270,6 @@ func (m Model) aiWheel(delta, x, y int) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// aiClick focuses the AI panel and forwards a left click to a running agent
-// that asked for mouse reporting. Agents without mouse mode only get focus.
 func (m Model) aiClick(msg tea.MouseMsg, lay layout) (tea.Model, tea.Cmd) {
 	m.focus = PaneAI
 	m = m.reflowPreview(false)
@@ -384,7 +366,6 @@ func providerName(id string) string {
 	return id
 }
 
-// renderAI draws either the agent list or the running agent's screen.
 func (m Model) renderAI(width, height int) string {
 	if width < 4 || height < 4 {
 		return ""
@@ -449,7 +430,6 @@ func (m Model) aiTitle(width int) string {
 	return joinLeftRight(width, colorPanel, left, right)
 }
 
-// aiListLines draws the notice row (if any) and the scrollable agent list.
 func (m Model) aiListLines(width, height int) []string {
 	var lines []string
 	switch {
@@ -479,7 +459,6 @@ func (m Model) aiListLines(width, height int) []string {
 	return lines
 }
 
-// aiLine shows install state, name, and whether enter starts or installs.
 func (m Model) aiLine(row aiRow, width int, selected bool) string {
 	if width < 1 {
 		return ""
@@ -545,14 +524,10 @@ func (m Model) aiInstallLines(width, height int) []string {
 	return strings.Split(windowStyled(m.aiLines, start, width, height), "\n")
 }
 
-// renderAgentScreen turns the emulator's cells into styled rows. Only the
-// emulator's own styles are used, so the agent draws its own interface.
 func renderAgentScreen(emu vt10x.Terminal, width, height int, focused bool) string {
 	return renderAgentCells(emu, width, height, focused, nil)
 }
 
-// renderAgentCells is renderAgentScreen with an optional selection: sel
-// returns the selected column range, inclusive, for a screen row.
 func renderAgentCells(emu vt10x.Terminal, width, height int, focused bool, sel func(int) (int, int, bool)) string {
 	if emu == nil || width < 1 || height < 1 {
 		return ""
@@ -655,8 +630,6 @@ func (s cellStyle) render(text string) string {
 	return st.Render(text)
 }
 
-// vt10x keeps its glyph attribute bits private and applies reverse video to
-// the stored colours itself, so only these bits are left to render.
 const (
 	glyphUnderline = 1 << 1
 	glyphBold      = 1 << 2
@@ -675,9 +648,6 @@ func cellStyleFor(cell vt10x.Glyph) cellStyle {
 	}
 }
 
-// cellColor converts a terminal cell colour to a lipgloss colour. The
-// emulator stores ANSI indices below 256, packed RGB above that, and the
-// default sentinels past every real colour.
 func cellColor(c vt10x.Color, def lipgloss.TerminalColor) lipgloss.TerminalColor {
 	switch {
 	case c == vt10x.DefaultFG || c == vt10x.DefaultBG || c == vt10x.DefaultCursor:
@@ -689,8 +659,6 @@ func cellColor(c vt10x.Color, def lipgloss.TerminalColor) lipgloss.TerminalColor
 	}
 }
 
-// encodeKey turns a Bubble Tea key into the bytes a terminal application
-// expects.
 func encodeKey(msg tea.KeyMsg) []byte {
 	if msg.Alt && msg.Type == tea.KeyRunes {
 		return append([]byte{0x1b}, []byte(string(msg.Runes))...)

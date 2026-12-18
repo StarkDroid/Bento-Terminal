@@ -7,27 +7,21 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-// termPos is a point in the terminal buffer: a logical line and a rune offset
-// in it.
 type termPos struct {
 	line int
 	col  int
 }
 
-// before reports whether p comes before q in the buffer.
 func (p termPos) before(q termPos) bool {
 	return p.line < q.line || (p.line == q.line && p.col < q.col)
 }
 
-// termSelection is text dragged in the terminal. start is the anchor and end
-// follows the pointer; either may come first.
 type termSelection struct {
 	active bool
 	start  termPos
 	end    termPos
 }
 
-// normalized returns the selection corners in buffer order.
 func (s termSelection) normalized() (termPos, termPos) {
 	if s.end.before(s.start) {
 		return s.end, s.start
@@ -35,8 +29,6 @@ func (s termSelection) normalized() (termPos, termPos) {
 	return s.start, s.end
 }
 
-// termPosAt maps a screen cell to a point in the terminal buffer. Cells past
-// the end of the buffer clamp to its last row so a drag can run off the edge.
 func (m Model) termPosAt(x, y int, lay layout) (termPos, bool) {
 	b := lay.paneBox(PaneTerminal)
 	top := lay.bodyTop(PaneTerminal)
@@ -65,7 +57,6 @@ func (m Model) termPosAt(x, y int, lay layout) (termPos, bool) {
 	return termPos{line: row.line, col: row.start + col}, true
 }
 
-// termSelectStart anchors a selection at the pressed cell.
 func (m Model) termSelectStart(x, y int, lay layout) Model {
 	m.focus = PaneTerminal
 	m = m.reflowPreview(false)
@@ -79,7 +70,6 @@ func (m Model) termSelectStart(x, y int, lay layout) Model {
 	return m
 }
 
-// termSelectExtend drags the selection to the pointer.
 func (m Model) termSelectExtend(x, y int, lay layout) Model {
 	pos, ok := m.termPosAt(x, y, lay)
 	if !ok {
@@ -89,7 +79,6 @@ func (m Model) termSelectExtend(x, y int, lay layout) Model {
 	return m
 }
 
-// termSelectFinish ends the drag and copies the selected text.
 func (m Model) termSelectFinish() Model {
 	m.termDrag = false
 	if !m.termSel.active {
@@ -107,8 +96,6 @@ func (m Model) termSelectFinish() Model {
 	return m
 }
 
-// termSelectWord selects and copies the word under a double click, so a path
-// or identifier can be picked without dragging every rune.
 func (m Model) termSelectWord(x, y int, lay layout) Model {
 	m.focus = PaneTerminal
 	m = m.reflowPreview(false)
@@ -127,13 +114,10 @@ func (m Model) termSelectWord(x, y int, lay layout) Model {
 	return m
 }
 
-// wordRune reports whether r belongs to a word, identifier, or path.
 func wordRune(r rune) bool {
 	return unicode.IsLetter(r) || unicode.IsDigit(r) || strings.ContainsRune("_-.~/", r)
 }
 
-// wordBounds expands a rune offset to the word around it. A non-word rune
-// selects just itself.
 func wordBounds(line []rune, col int) (int, int) {
 	if len(line) == 0 {
 		return 0, 0
@@ -152,15 +136,12 @@ func wordBounds(line []rune, col int) (int, int) {
 	return start, end
 }
 
-// clearTermSelection drops a finished or abandoned selection.
 func (m Model) clearTermSelection() Model {
 	m.termSel = termSelection{}
 	m.termDrag = false
 	return m
 }
 
-// selectedTermText is the buffer text under the selection, with wrapped rows
-// joined back into their original lines.
 func (m Model) selectedTermText() string {
 	if !m.termSel.active || len(m.termLines) == 0 {
 		return ""
@@ -182,8 +163,6 @@ func (m Model) selectedTermText() string {
 	return strings.Join(parts, "\n")
 }
 
-// termSelSpan is the highlighted rune span of a display row, as offsets into
-// the row text.
 func (m Model) termSelSpan(row termRow) (int, int, bool) {
 	if !m.termSel.active {
 		return 0, 0, false
@@ -210,8 +189,6 @@ func (m Model) termSelSpan(row termRow) (int, int, bool) {
 	return start - rowStart, end - rowStart, true
 }
 
-// termPayload is the content sent to the agent: the mouse selection when
-// there is one, otherwise the most recent command block with its output.
 func (m Model) termPayload() string {
 	if text := m.selectedTermText(); strings.TrimSpace(text) != "" {
 		return text
@@ -232,9 +209,6 @@ func (m Model) termPayload() string {
 	return strings.Join(lines, "\n")
 }
 
-// sendTermToAI writes the terminal payload into the running agent, wrapped as
-// a bracketed paste when the agent asked for one. It never submits the text:
-// the agent keeps it in its input for review.
 func (m Model) sendTermToAI() (tea.Model, tea.Cmd) {
 	if m.aiSession == nil {
 		m.termNote = "start an AI agent first"

@@ -9,10 +9,8 @@ import (
 
 const maxPreview = 256 * 1024
 
-// ErrBinary is returned when a file contains a NUL byte.
 var ErrBinary = errors.New("binary file")
 
-// Preview reads a bounded text preview of path.
 func Preview(path string) (string, error) {
 	f, err := os.Open(path)
 	if err != nil {

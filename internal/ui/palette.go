@@ -5,7 +5,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-// paletteItem is one row in the per-pane command list.
 type paletteItem struct {
 	section string
 	action  action
@@ -47,8 +46,6 @@ func (m Model) onPaletteKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
-	// A listed shortcut works straight from the list too. Only a typed rune
-	// counts, so tab and the other focus keys stay with the list.
 	if len(msg.Runes) == 1 {
 		for _, it := range items {
 			if key.Matches(msg, it.action.binding) {

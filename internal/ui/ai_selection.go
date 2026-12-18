@@ -6,7 +6,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-// aiCellAt maps a screen cell to a cell on the agent's screen, 0-based.
 func (m Model) aiCellAt(x, y int, lay layout) (termPos, bool) {
 	if m.aiSession == nil {
 		return termPos{}, false
@@ -19,9 +18,6 @@ func (m Model) aiCellAt(x, y int, lay layout) (termPos, bool) {
 	return termPos{line: clamp(row, 0, m.aiScreenH-1), col: clamp(col, 0, m.aiCols-1)}, true
 }
 
-// aiMouse handles a left button event on the agent screen. A drag selects text
-// locally with cell precision and copies it on release; a plain click is still
-// forwarded to the agent.
 func (m Model) aiMouse(msg tea.MouseMsg, lay layout) (tea.Model, tea.Cmd) {
 	switch msg.Action {
 	case tea.MouseActionPress:
@@ -54,7 +50,6 @@ func (m Model) aiMouse(msg tea.MouseMsg, lay layout) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		}
-		// Nothing was selected: replay the click the agent never saw.
 		if m.aiPressed {
 			m.aiPressed = false
 			press := tea.MouseMsg{X: m.aiPressX, Y: m.aiPressY, Action: tea.MouseActionPress, Button: tea.MouseButtonLeft}
@@ -66,8 +61,6 @@ func (m Model) aiMouse(msg tea.MouseMsg, lay layout) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// aiSelectWord selects and copies the word under a double click on the agent
-// screen.
 func (m Model) aiSelectWord(x, y int, lay layout) Model {
 	pos, ok := m.aiCellAt(x, y, lay)
 	if !ok {
@@ -105,7 +98,6 @@ func (m Model) aiSelectWord(x, y int, lay layout) Model {
 	return m
 }
 
-// aiSelCols is the selected column range on a screen row, inclusive.
 func (m Model) aiSelCols(row int) (int, int, bool) {
 	if !m.aiSel.active {
 		return 0, 0, false
@@ -119,7 +111,6 @@ func (m Model) aiSelCols(row int) (int, int, bool) {
 		start = a.col
 	}
 	if row == b.line {
-		// The moving end is a caret: the cell under it is not included.
 		end = b.col - 1
 	}
 	if start > end {
@@ -128,9 +119,6 @@ func (m Model) aiSelCols(row int) (int, int, bool) {
 	return start, end, true
 }
 
-// selectedAIText is the agent screen text under the selection. Rows selected
-// to their full width drop the trailing blanks; a selection that ends
-// mid-row keeps exactly the cells under it.
 func (m Model) selectedAIText() string {
 	if !m.aiSel.active || m.aiSession == nil {
 		return ""
@@ -175,7 +163,6 @@ func (m Model) selectedAIText() string {
 	return strings.Join(lines, "\n")
 }
 
-// clearAISelection drops the agent-screen selection.
 func (m Model) clearAISelection() Model {
 	m.aiSel = termSelection{}
 	m.aiDrag = false

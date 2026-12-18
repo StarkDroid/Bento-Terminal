@@ -24,8 +24,6 @@ func aboutModel(t *testing.T) Model {
 	return m
 }
 
-// aboutCell finds the screen cell of a label in the rendered overlay. The row
-// holds box-drawing glyphs, so the byte index is measured as cells.
 func aboutCell(t *testing.T, m Model, label string) (int, int) {
 	t.Helper()
 	view := stripANSI(m.View())

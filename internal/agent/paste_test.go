@@ -15,7 +15,6 @@ func TestBracketedPasteTracking(t *testing.T) {
 	if s.BracketedPaste() {
 		t.Fatal("the disable sequence should turn it off")
 	}
-	// The last marker in one chunk wins.
 	s.applyPasteModes([]byte("\x1b[?2004h\x1b[?2004l\x1b[?2004h"))
 	if !s.BracketedPaste() {
 		t.Fatal("the last marker should win")

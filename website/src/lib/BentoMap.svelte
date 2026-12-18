@@ -1,9 +1,4 @@
 <script>
-	// The pane grid follows internal/ui/layout.go: Main on the top left, Files
-	// and History stacked on the right, Build across the bottom. Terminal cells
-	// are about twice as tall as they are wide, so each row is two units high.
-	// One gutter of three units runs around the window and between every pane,
-	// with the title bar sitting three units above the grid.
 	let { pane = '' } = $props();
 
 	const panes = [

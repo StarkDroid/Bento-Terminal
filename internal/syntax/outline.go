@@ -5,14 +5,10 @@ import (
 	"strings"
 )
 
-// Block is a foldable range of source lines.
 type Block struct {
-	// Start is the 0-based line that opens the block.
 	Start int
-	// End is the 0-based last line of the block, inclusive.
-	End int
-	// Kind is "func" or "type".
-	Kind string
+	End   int
+	Kind  string
 }
 
 var (
@@ -33,8 +29,6 @@ var (
 	}
 )
 
-// Outline returns the foldable blocks in lines. It understands Go, Python, and
-// the brace languages named in Language.Family.
 func Outline(lang Language, lines []string) []Block {
 	switch lang.Family {
 	case "go":
@@ -47,7 +41,6 @@ func Outline(lang Language, lines []string) []Block {
 	return nil
 }
 
-// BlockAt returns the innermost block that contains line.
 func BlockAt(blocks []Block, line int) (Block, bool) {
 	best, found := Block{}, false
 	for _, b := range blocks {
@@ -89,8 +82,6 @@ func matchesAny(exprs []*regexp.Regexp, line string) bool {
 	return false
 }
 
-// scanBraces finds the line that closes the brace block opened at start. It
-// skips braces inside strings, line comments, and block comments.
 func scanBraces(lines []string, start int) (int, bool) {
 	depth := 0
 	opened := false

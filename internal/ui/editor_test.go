@@ -9,7 +9,6 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-// press sends one key and returns the updated model without running commands.
 func press(t *testing.T, m Model, key string) Model {
 	t.Helper()
 	next, _ := m.Update(keyMsg(key))

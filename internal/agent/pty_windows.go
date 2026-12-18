@@ -14,9 +14,6 @@ import (
 	"github.com/UserExistsError/conpty"
 )
 
-// startProcess runs the command on a Windows pseudo-console. npm installs
-// agents as .cmd shims, which ConPTY cannot start directly, so those go
-// through the command interpreter.
 func startProcess(spec processSpec) (termProcess, error) {
 	path, err := exec.LookPath(spec.command)
 	if err != nil {
@@ -33,8 +30,6 @@ func startProcess(spec processSpec) (termProcess, error) {
 	return &windowsProcess{cpty: cpty}, nil
 }
 
-// commandLine quotes the resolved command for CreateProcess, wrapping a
-// batch file in the command interpreter first.
 func commandLine(path string) string {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".cmd", ".bat":

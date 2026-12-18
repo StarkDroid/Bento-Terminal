@@ -11,19 +11,13 @@ import (
 	"github.com/alecthomas/chroma/v2/lexers"
 )
 
-// Language is a detected source language.
 type Language struct {
-	// Name is the chroma lexer name, for example "Go" or "Python".
-	Name string
-	// Family groups languages that share a folding strategy: "go", "python",
-	// "brace", or "" when the language has no folding support.
+	Name   string
 	Family string
 }
 
-// Detected reports whether a language was found.
 func (l Language) Detected() bool { return l.Name != "" }
 
-// ignored lists lexers that only mean "plain text" and are not worth a badge.
 var ignored = map[string]struct{}{
 	"plaintext":   {},
 	"text only":   {},
@@ -34,7 +28,6 @@ var ignored = map[string]struct{}{
 	"ignore list": {},
 }
 
-// Detect picks a lexer from the file name first, then from the content.
 func Detect(name, content string) Language {
 	var lexer chroma.Lexer
 	if name != "" {
@@ -94,8 +87,6 @@ func displayName(raw string) string {
 	return string(runes)
 }
 
-// shebangLexer recognises the common interpreter lines that chroma's content
-// analysis misses.
 func shebangLexer(content string) chroma.Lexer {
 	if !strings.HasPrefix(content, "#!") {
 		return nil
