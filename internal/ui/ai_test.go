@@ -12,9 +12,12 @@ import (
 )
 
 type fakeSession struct {
-	written strings.Builder
-	closed  bool
-	term    vt10x.Terminal
+	written   strings.Builder
+	closed    bool
+	term      vt10x.Terminal
+	bracketed bool
+	lastW     int
+	lastH     int
 }
 
 func (f *fakeSession) Write(p []byte) error {
@@ -22,9 +25,14 @@ func (f *fakeSession) Write(p []byte) error {
 	return nil
 }
 
-func (f *fakeSession) Resize(int, int) error { return nil }
+func (f *fakeSession) Resize(w, h int) error {
+	f.lastW, f.lastH = w, h
+	return nil
+}
 
 func (f *fakeSession) Screen() vt10x.Terminal { return f.term }
+
+func (f *fakeSession) BracketedPaste() bool { return f.bracketed }
 
 func (f *fakeSession) Close() { f.closed = true }
 

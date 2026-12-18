@@ -10,6 +10,7 @@ type actionID int
 const (
 	actNext actionID = iota
 	actPrev
+	actZoom
 	actKeys
 	actSettings
 	actUpdate
@@ -52,6 +53,7 @@ const (
 	actTermCancel
 	actTermClear
 	actTermClose
+	actTermSendAI
 
 	actMainUp
 	actMainDown
@@ -192,6 +194,7 @@ func (m Model) terminalActions() []action {
 		{actTermCancel, m.keys.Interrupt, "stop the running command"},
 		{actTermClear, m.keys.Close, "clear the input or go back to Build"},
 		{actTermClose, m.keys.CloseTab, "close this shell tab"},
+		{actTermSendAI, m.keys.SendToAI, "send output to the AI agent"},
 		{actNextTerm, m.keys.NextTerm, "next shell tab"},
 		{actPrevTerm, m.keys.PrevTerm, "previous shell tab"},
 	}
@@ -232,17 +235,17 @@ func (m Model) aiActions() []action {
 	}
 }
 
-// paneJumpActions are the number keys that focus a pane directly. They work
-// everywhere the pane shortcuts work, including while an agent owns the AI
-// panel.
+// paneJumpActions are the number keys that focus a pane directly. Bare
+// numbers work in panes without a text input; alt+number works everywhere,
+// including while an agent owns the AI panel.
 func paneJumpActions() []action {
 	return []action{
-		{actPaneMain, key.NewBinding(key.WithKeys("1"), key.WithHelp("1", "main pane")), "focus the Main pane"},
-		{actPaneAI, key.NewBinding(key.WithKeys("2"), key.WithHelp("2", "AI pane")), "focus the AI pane"},
-		{actPaneFiles, key.NewBinding(key.WithKeys("3"), key.WithHelp("3", "files pane")), "focus the Files pane"},
-		{actPaneHistory, key.NewBinding(key.WithKeys("4"), key.WithHelp("4", "history pane")), "focus the History pane"},
-		{actPaneBuild, key.NewBinding(key.WithKeys("5"), key.WithHelp("5", "build pane")), "focus the Build pane"},
-		{actPaneTerminal, key.NewBinding(key.WithKeys("6"), key.WithHelp("6", "terminal pane")), "focus the Terminal pane"},
+		{actPaneMain, key.NewBinding(key.WithKeys("1", "alt+1"), key.WithHelp("1 alt+1", "main pane")), "focus the Main pane"},
+		{actPaneAI, key.NewBinding(key.WithKeys("2", "alt+2"), key.WithHelp("2 alt+2", "AI pane")), "focus the AI pane"},
+		{actPaneFiles, key.NewBinding(key.WithKeys("3", "alt+3"), key.WithHelp("3 alt+3", "files pane")), "focus the Files pane"},
+		{actPaneHistory, key.NewBinding(key.WithKeys("4", "alt+4"), key.WithHelp("4 alt+4", "history pane")), "focus the History pane"},
+		{actPaneBuild, key.NewBinding(key.WithKeys("5", "alt+5"), key.WithHelp("5 alt+5", "build pane")), "focus the Build pane"},
+		{actPaneTerminal, key.NewBinding(key.WithKeys("6", "alt+6"), key.WithHelp("6 alt+6", "terminal pane")), "focus the Terminal pane"},
 	}
 }
 
@@ -250,6 +253,7 @@ func (m Model) globalActions() []action {
 	list := []action{
 		{actNext, m.keys.Next, "focus next pane"},
 		{actPrev, m.keys.Prev, "focus previous pane"},
+		{actZoom, m.keys.Zoom, "zoom the focused pane"},
 		{actKeys, m.keys.Help, "command list for this pane"},
 		{actSettings, m.keys.Settings, "settings and about"},
 		{actFindFile, m.keys.FindFile, "find a file in the project"},
@@ -299,6 +303,8 @@ func (m Model) runAction(id actionID) (tea.Model, tea.Cmd) {
 	case actPrev:
 		m.focus = m.nextPane(-1)
 		return m.reflowPreview(false), nil
+	case actZoom:
+		return m.toggleZoom(), nil
 	case actKeys:
 		return m.openPalette(), nil
 	case actSettings:
@@ -318,6 +324,7 @@ func (m Model) runAction(id actionID) (tea.Model, tea.Cmd) {
 	case actQuit:
 		m = m.stopRun()
 		m = m.closeAISession()
+		m = m.closeWatch()
 		m.SaveState()
 		return m, tea.Quit
 
@@ -409,6 +416,8 @@ func (m Model) runAction(id actionID) (tea.Model, tea.Cmd) {
 		return m, nil
 	case actTermClose:
 		return m.closeTerminalTab()
+	case actTermSendAI:
+		return m.sendTermToAI()
 
 	case actMainUp:
 		return m.movePreview(-1), nil

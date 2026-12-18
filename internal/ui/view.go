@@ -42,9 +42,12 @@ func (m Model) View() string {
 	if m.settingsOpen {
 		return m.settingsView()
 	}
-	lay := computeLayout(m.width, m.height)
+	lay := m.layout()
 	if !lay.OK {
 		return m.tooSmall()
+	}
+	if lay.Zoomed {
+		return lipgloss.JoinVertical(lipgloss.Left, m.zoomedView(lay.ZoomBox), m.renderStatus(lay.Status.W))
 	}
 	previewW, aiW := lay.Main.W, 0
 	if m.aiOpen {
@@ -68,6 +71,25 @@ func (m Model) View() string {
 		m.renderTerminal(lay.Terminal.W, lay.Build.H),
 	)
 	return lipgloss.JoinVertical(lipgloss.Left, top, gapRow(m.width), bottom, m.renderStatus(lay.Status.W))
+}
+
+// zoomedView draws only the focused pane, filling the whole zoom box.
+func (m Model) zoomedView(b box) string {
+	switch m.focus {
+	case PaneMain:
+		return m.renderMain(b.W, b.H)
+	case PaneAI:
+		return m.renderAI(b.W, b.H)
+	case PaneFiles:
+		return m.renderFiles(b.W, b.H)
+	case PaneHistory:
+		return m.renderHistory(b.W, b.H)
+	case PaneBuild:
+		return m.renderBuild(b.W, b.H)
+	case PaneTerminal:
+		return m.renderTerminal(b.W, b.H)
+	}
+	return ""
 }
 
 func (m Model) renderMain(width, height int) string {
@@ -270,7 +292,7 @@ func (m Model) renderFiles(width, height int) string {
 		lines = []string{noteLine(" Empty directory", bodyW)}
 	default:
 		rows := m.tree.Rows()
-		scroll := ensure(m.fileCursor, m.fileScroll, bodyH)
+		scroll := m.fileWindow(len(rows), bodyH)
 		end := scroll + bodyH
 		if end > len(rows) {
 			end = len(rows)
@@ -302,7 +324,34 @@ func (m Model) fileLine(row files.Row, width int, selected bool) string {
 	if m.pathDirty(row) {
 		label += " ●"
 	}
-	return paintRow(" "+label, width, selected, m.focus == PaneFiles)
+	return paintRow(" "+shiftLabel(label, width-1), width, selected, m.focus == PaneFiles)
+}
+
+// shiftLabel clips a too-long label from the left, marking the cut with an
+// ellipsis, so the end of a deep path (the file name) stays visible.
+func shiftLabel(label string, width int) string {
+	if width < 1 {
+		return ""
+	}
+	if lipgloss.Width(label) <= width {
+		return label
+	}
+	runes := []rune(label)
+	keep := width - 1
+	used := 0
+	start := len(runes)
+	for start > 0 {
+		rw := lipgloss.Width(string(runes[start-1]))
+		if rw < 1 {
+			rw = 1
+		}
+		if used+rw > keep {
+			break
+		}
+		used += rw
+		start--
+	}
+	return "…" + string(runes[start:])
 }
 
 func (m Model) pathDirty(row files.Row) bool {
@@ -674,11 +723,40 @@ func (m Model) terminalBlock(width, height int) string {
 	if len(m.termLines) == 0 {
 		return windowLines([]string{noteLine(" Type a command and press enter.", width)}, 0, width, height)
 	}
-	y := m.termOutput.YOffset
-	if y < 0 {
-		y = 0
+	rows := m.termRows(width)
+	offset := m.termWindow(len(rows), height)
+	out := make([]string, height)
+	blank := lipgloss.NewStyle().Width(width).Background(colorPanel).Render("")
+	for i := 0; i < height; i++ {
+		idx := offset + i
+		if idx >= len(rows) {
+			out[i] = blank
+			continue
+		}
+		out[i] = m.paintTermRow(rows[idx], width)
 	}
-	return windowLines(stylePlain(m.termLines, width), y, width, height)
+	return strings.Join(out, "\n")
+}
+
+// paintTermRow styles one display row of the terminal buffer, highlighting
+// the part under the mouse selection.
+func (m Model) paintTermRow(row termRow, width int) string {
+	base := lipgloss.NewStyle().Foreground(colorSand).Background(colorPanel)
+	sel := lipgloss.NewStyle().Foreground(colorSand).Background(colorSelect)
+	start, end, ok := m.termSelSpan(row)
+	runes := []rune(row.text)
+	var b strings.Builder
+	if !ok {
+		b.WriteString(base.Render(row.text))
+	} else {
+		b.WriteString(base.Render(string(runes[:start])))
+		b.WriteString(sel.Render(string(runes[start:end])))
+		b.WriteString(base.Render(string(runes[end:])))
+	}
+	if used := lipgloss.Width(row.text); used < width {
+		b.WriteString(base.Width(width - used).Render(""))
+	}
+	return b.String()
 }
 
 // terminalPrompt draws "$" and the input with a block caret. The input scrolls
@@ -830,7 +908,7 @@ func (m Model) footerHints(p Pane) []footerHint {
 		}
 		return []footerHint{
 			{"enter", "run"}, {"ctrl+c", "stop"}, {"ctrl+t", "new"},
-			{"ctrl+w", "close"}, {"ctrl+n/p", "shell"}, {"?", "keys"},
+			{"ctrl+w", "close"}, {"ctrl+g", "to AI"}, {"ctrl+n/p", "shell"}, {"?", "keys"},
 		}
 	case PaneAI:
 		if m.aiSession != nil {

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"strings"
+	"time"
 
 	"github.com/charmbracelet/bubbles/key"
 	"github.com/charmbracelet/bubbles/spinner"
@@ -12,6 +13,32 @@ import (
 	"github.com/StarkDroid/Bento-Terminal/internal/syntax"
 	upd "github.com/StarkDroid/Bento-Terminal/internal/update"
 )
+
+// clickStamp remembers the last mouse press so a second press on the same cell
+// can be told apart as a double click.
+type clickStamp struct {
+	at   time.Time
+	x, y int
+	pane Pane
+}
+
+// doubleClickWindow is how long two presses on the same cell still count as
+// one double click.
+const doubleClickWindow = 400 * time.Millisecond
+
+// isDoubleClick reports whether a press at the same cell and pane repeats the
+// previous one quickly enough to be a double click.
+func (m Model) isDoubleClick(p Pane, x, y int) bool {
+	c := m.lastClick
+	return c.pane == p && c.x == x && c.y == y && !c.at.IsZero() && time.Since(c.at) < doubleClickWindow
+}
+
+// toggleZoom maximizes the focused pane or restores the dashboard.
+func (m Model) toggleZoom() Model {
+	m.zoomed = !m.zoomed
+	m.termNote = ""
+	return m.reflowPreview(false)
+}
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
@@ -42,8 +69,23 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.treeErr = msg.err.Error()
 		}
 		m.fileCursor = 0
-		m.fileScroll = 0
+		if m.watch == nil && msg.tree != nil {
+			return m, startWatchCmd(msg.tree.LoadedDirs())
+		}
 		return m, nil
+	case treeWatchReadyMsg:
+		if msg.err != nil || msg.tw == nil {
+			// Without a watcher the 3 s tick keeps the tree fresh.
+			return m, nil
+		}
+		m.watch = msg.tw
+		return m, waitWatchCmd(msg.tw.events)
+	case treeChangedMsg:
+		m = m.refreshTree()
+		if m.watch != nil && m.tree != nil {
+			m.watch.add(m.tree.LoadedDirs())
+		}
+		return m, tea.Batch(loadGitCmd(m.root), m.waitForWatch())
 	case gitLoadedMsg:
 		m = m.applyGit(msg.snap)
 		m, cmd := m.refreshDiff()
@@ -91,6 +133,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case runDoneMsg:
 		return m.onDone(msg)
 	case refreshMsg:
+		m = m.refreshTree()
 		return m, tea.Batch(loadGitCmd(m.root), refreshCmd())
 	default:
 		return m, nil
@@ -119,8 +162,14 @@ func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.recentOpen {
 		return m.onRecentKey(msg)
 	}
+	// Alt+number jumps panes even while a text input owns the keyboard.
+	if !m.paletteOpen && !m.settingsOpen {
+		if a, ok := altPaneJump(msg); ok {
+			return m.runAction(a.id)
+		}
+	}
 	// A running agent owns its panel's keys, but Bento keeps the keys that
-	// leave the panel: tab, shift+tab, the pane numbers, and ctrl+a.
+	// leave the panel: tab, shift+tab, and ctrl+a.
 	if m.aiSession != nil && m.focus == PaneAI && !m.paletteOpen && !m.settingsOpen {
 		if key.Matches(msg, m.keys.Next) {
 			m.focus = m.nextPane(1)
@@ -133,9 +182,6 @@ func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if key.Matches(msg, m.keys.ToggleAI) {
 			return m.toggleAI()
 		}
-		if a, ok := paneJump(msg); ok {
-			return m.runAction(a.id)
-		}
 		return m.onAISessionKey(msg)
 	}
 	if m.previewEditing {
@@ -145,7 +191,7 @@ func (m Model) onKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.onTerminalKey(msg)
 	}
 	if key.Matches(msg, m.keys.Quit) {
-		m = m.stopRun().closeAISession()
+		m = m.stopRun().closeAISession().closeWatch()
 		m.SaveState()
 		return m, tea.Quit
 	}
@@ -192,13 +238,30 @@ func (m Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 	if m.paletteOpen || m.newFileOpen || m.fileOpOpen || m.finderOpen || m.findOpen || m.recentOpen {
 		return m, nil
 	}
-	lay := computeLayout(m.width, m.height)
+	lay := m.layout()
 	if !lay.OK {
 		return m, nil
 	}
 	pane, ok := paneAt(lay, msg.X, msg.Y, m.aiOpen)
 	if !ok {
 		return m, nil
+	}
+	if msg.Button == tea.MouseButtonLeft && msg.Action == tea.MouseActionPress {
+		double := m.isDoubleClick(pane, msg.X, msg.Y)
+		m.lastClick = clickStamp{at: time.Now(), x: msg.X, y: msg.Y, pane: pane}
+		if double && (msg.Y == lay.bodyTop(pane)-1 || msg.Y == lay.paneTop(pane)) {
+			m.focus = pane
+			return m.toggleZoom(), nil
+		}
+	}
+	// A drag in the terminal output selects text; release copies it.
+	if m.termDrag {
+		switch msg.Action {
+		case tea.MouseActionMotion:
+			return m.termSelectExtend(msg.X, msg.Y, lay), nil
+		case tea.MouseActionRelease:
+			return m.termSelectFinish(), nil
+		}
 	}
 	switch msg.Button {
 	case tea.MouseButtonWheelUp:
@@ -220,6 +283,9 @@ func (m Model) onMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 			return m.aiClick(msg, lay)
 		}
 		if msg.Action == tea.MouseActionPress {
+			if pane == PaneTerminal && msg.Y >= lay.bodyTop(PaneTerminal) {
+				return m.termSelectStart(msg.X, msg.Y, lay), nil
+			}
 			return m.click(pane, msg.X, msg.Y, lay)
 		}
 	}
@@ -231,25 +297,29 @@ func (m Model) click(pane Pane, x, y int, lay layout) (tea.Model, tea.Cmd) {
 	if m.aiOpen {
 		previewW, _ = lay.MainSplit()
 	}
-	if y == 1 && m.previewKind == previewFile && !m.previewEditing && m.newFileTabAt(x-1, previewW-2) {
+	left := lay.paneLeft(pane)
+	top := lay.bodyTop(pane)
+	if pane == PaneMain && y == top-1 && m.previewKind == previewFile && !m.previewEditing && m.newFileTabAt(x-1, previewW-2) {
 		return m.openNewFile(), nil
 	}
-	if y == lay.HistoryBodyTop()-1 {
-		if tab, ok := historyTabAt(x - (lay.Main.W + 2)); ok {
+	if pane == PaneHistory && y == top-1 {
+		if tab, ok := historyTabAt(x - (left + 1)); ok {
 			m.focus = PaneHistory
 			m.historyTab = tab
 			return m.reflowPreview(false), nil
 		}
 	}
-	if pane == PaneBuild && y == lay.BuildBodyTop()-1 && x >= 0 && x < lay.Build.W {
-		if tab, ok := m.buildTabAt(x - 1); ok {
-			m.focus = PaneBuild
-			m.buildTab = tab
-			return m.syncSizes(), nil
+	if pane == PaneBuild && y == top-1 {
+		if b := lay.paneBox(PaneBuild); x >= left && x < left+b.W {
+			if tab, ok := m.buildTabAt(x - (left + 1)); ok {
+				m.focus = PaneBuild
+				m.buildTab = tab
+				return m.syncSizes(), nil
+			}
 		}
 	}
-	if pane == PaneTerminal && y == lay.TerminalBodyTop()-1 {
-		if index, plus, ok := m.terminalTabAt(x - (lay.Build.W + 2)); ok {
+	if pane == PaneTerminal && y == top-1 {
+		if index, plus, ok := m.terminalTabAt(x - (left + 1)); ok {
 			if plus {
 				return m.newTerminalTab()
 			}
@@ -263,7 +333,7 @@ func (m Model) click(pane Pane, x, y int, lay layout) (tea.Model, tea.Cmd) {
 		if m.previewKind != previewFile || m.previewEditing {
 			return m, nil
 		}
-		row := y - lay.MainBodyTop() + m.preview.YOffset
+		row := y - top + m.preview.YOffset
 		if row < 0 || row >= len(m.previewRows) {
 			return m, nil
 		}
@@ -276,7 +346,7 @@ func (m Model) click(pane Pane, x, y int, lay layout) (tea.Model, tea.Cmd) {
 		return m.reflowPreview(false), nil
 	case PaneFiles:
 		rows := m.tree.Rows()
-		row := y - lay.FilesBodyTop() + m.fileScroll
+		row := y - top + m.fileWindow(len(rows), m.fileBodyHeight())
 		if row < 0 || row >= len(rows) {
 			return m, nil
 		}
@@ -288,14 +358,14 @@ func (m Model) click(pane Pane, x, y int, lay layout) (tea.Model, tea.Cmd) {
 		return m.openSelection()
 	case PaneHistory:
 		if m.historyTab == histTabChanges {
-			row := y - lay.HistoryBodyTop() + m.changeScroll
+			row := y - top + m.changeScroll
 			if row < 0 || row >= len(m.gitSnap.Status.Files) {
 				return m, nil
 			}
 			m.changeCursor = row
 			return m.openChange()
 		}
-		row := y - lay.HistoryBodyTop() + m.commitScroll
+		row := y - top + m.commitScroll
 		if row < 0 || row >= len(m.gitSnap.Commits) {
 			return m, nil
 		}
@@ -305,13 +375,13 @@ func (m Model) click(pane Pane, x, y int, lay layout) (tea.Model, tea.Cmd) {
 		if m.buildTab != buildTabCommands {
 			return m, nil
 		}
-		row := y - lay.BuildBodyTop() + m.cmdScroll
+		row := y - top + m.cmdScroll
 		if row < 0 || row >= len(m.commands()) {
 			return m, nil
 		}
 		m.cmdCursor = row
 	case PaneAI:
-		row := y - lay.MainBodyTop() + m.aiScroll
+		row := y - top + m.aiScroll
 		if row < 0 || row >= len(m.aiRows()) {
 			return m, nil
 		}
@@ -670,8 +740,25 @@ func (m Model) moveFile(delta int) Model {
 		return m
 	}
 	m.fileCursor = clamp(m.fileCursor+delta, 0, n-1)
-	m.fileScroll = ensure(m.fileCursor, m.fileScroll, m.filePage())
 	return m
+}
+
+// fileBodyHeight is the number of visible rows in the files list.
+func (m Model) fileBodyHeight() int {
+	h := m.layout().paneBox(PaneFiles).H - 4
+	if h < 0 {
+		h = 0
+	}
+	return h
+}
+
+// fileWindow is the first visible row of the files list. The selection stays
+// near the middle of the pane, so a deep tree keeps its context in view.
+func (m Model) fileWindow(rows, height int) int {
+	if height < 1 || rows <= height {
+		return 0
+	}
+	return clamp(m.fileCursor-height/2, 0, rows-height)
 }
 
 func (m Model) moveCommit(delta int) Model {
@@ -809,7 +896,11 @@ func (m Model) onDone(msg runDoneMsg) (tea.Model, tea.Cmd) {
 		m = m.appendRun("✗ cancelled")
 	case msg.err == nil:
 		m = m.setRunState(stateOK)
-		m = m.appendRun("✓ done")
+		// The terminal already shows the command's output; a done marker
+		// there would only add noise after every run.
+		if m.runTarget != targetTerminal {
+			m = m.appendRun("✓ done")
+		}
 	default:
 		m = m.setRunState(stateFailed)
 		m = m.appendRun("✗ " + msg.err.Error())
@@ -908,16 +999,24 @@ func (m Model) applyGit(snap git.Snapshot) Model {
 }
 
 func (m Model) syncSizes() Model {
-	lay := computeLayout(m.width, m.height)
+	lay := m.layout()
 	if !lay.OK {
 		return m
 	}
-	previewW := lay.Main.W
+	mainBox := lay.paneBox(PaneMain)
+	buildBox := lay.paneBox(PaneBuild)
+	if mainBox.W < 3 {
+		mainBox = lay.Main
+	}
+	if buildBox.W < 3 {
+		buildBox = lay.Build
+	}
+	previewW := mainBox.W
 	if m.aiOpen {
 		previewW, _ = lay.MainSplit()
 	}
 	m.preview.Width = previewW - 2
-	m.preview.Height = lay.Main.H - 4
+	m.preview.Height = mainBox.H - 4
 	if m.preview.Width < 1 {
 		m.preview.Width = 1
 	}
@@ -928,29 +1027,15 @@ func (m Model) syncSizes() Model {
 		m.preview.SetYOffset(m.restoreScroll)
 		m.restoreScrollSet = false
 	}
-	m.output.Width = lay.Build.W - 2
-	m.output.Height = lay.Build.H - 4
+	m.output.Width = buildBox.W - 2
+	m.output.Height = buildBox.H - 4
 	if m.output.Width < 1 {
 		m.output.Width = 1
 	}
 	if m.output.Height < 1 {
 		m.output.Height = 1
 	}
-	termW := lay.Terminal.W - 2
-	termH := lay.Build.H - 5
-	if termW < 1 {
-		termW = 1
-	}
-	if termH < 1 {
-		termH = 1
-	}
-	prevH := m.termOutput.Height
-	m.termOutput.Width = termW
-	m.termOutput.Height = termH
-	if m.termFollow && prevH != termH {
-		m.termOutput.GotoBottom()
-	}
-	if m.aiSession != nil {
+	if m.aiSession != nil && (!lay.Zoomed || lay.Zoom == PaneAI) {
 		w, h := m.aiSessionSize()
 		if w != m.aiCols || h != m.aiScreenH {
 			_ = m.aiSession.Resize(w, h)
@@ -995,8 +1080,7 @@ func (m Model) reflowPreview(reset bool) Model {
 }
 
 func (m Model) filePage() int {
-	lay := computeLayout(m.width, m.height)
-	h := lay.Files.H - 4
+	h := m.layout().paneBox(PaneFiles).H - 4
 	if h < 1 {
 		return 1
 	}
@@ -1004,8 +1088,7 @@ func (m Model) filePage() int {
 }
 
 func (m Model) historyPage() int {
-	lay := computeLayout(m.width, m.height)
-	h := lay.History.H - 4
+	h := m.layout().paneBox(PaneHistory).H - 4
 	if h < 1 {
 		return 1
 	}
@@ -1013,8 +1096,7 @@ func (m Model) historyPage() int {
 }
 
 func (m Model) commandPage() int {
-	lay := computeLayout(m.width, m.height)
-	h := lay.Build.H - 4
+	h := m.layout().paneBox(PaneBuild).H - 4
 	if h < 1 {
 		return 1
 	}
@@ -1022,8 +1104,7 @@ func (m Model) commandPage() int {
 }
 
 func (m Model) previewPage() int {
-	lay := computeLayout(m.width, m.height)
-	h := lay.Main.H - 4
+	h := m.layout().paneBox(PaneMain).H - 4
 	if h < 1 {
 		return 1
 	}
@@ -1031,8 +1112,7 @@ func (m Model) previewPage() int {
 }
 
 func (m Model) outputPage() int {
-	lay := computeLayout(m.width, m.height)
-	h := lay.Build.H - 4
+	h := m.layout().paneBox(PaneBuild).H - 4
 	if h < 1 {
 		return 1
 	}

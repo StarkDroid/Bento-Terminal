@@ -13,6 +13,11 @@ type layout struct {
 	Terminal box
 	Status   box
 	OK       bool
+
+	// Zoom is the pane that fills the screen, valid while Zoomed is true.
+	Zoom    Pane
+	ZoomBox box
+	Zoomed  bool
 }
 
 func computeLayout(width, height int) layout {
@@ -78,10 +83,111 @@ func computeLayout(width, height int) layout {
 	return l
 }
 
+// layout is the geometry for the current window. While a pane is zoomed it
+// takes the whole screen above the status bar.
+func (m Model) layout() layout {
+	l := computeLayout(m.width, m.height)
+	if m.zoomed {
+		return l.withZoom(m.focus, m.width, m.height)
+	}
+	return l
+}
+
+// withZoom marks l as zoomed on p. The zoomed pane covers the full width and
+// every row above the status bar.
+func (l layout) withZoom(p Pane, width, height int) layout {
+	if !l.OK {
+		return l
+	}
+	h := height - l.Status.H
+	if h < 1 {
+		h = 1
+	}
+	l.Zoomed = true
+	l.Zoom = p
+	l.ZoomBox = box{W: width, H: h}
+	return l
+}
+
+// paneBox is the screen box a pane draws in. While zoomed, only the focused
+// pane has a box.
+func (l layout) paneBox(p Pane) box {
+	if l.Zoomed {
+		if p == l.Zoom {
+			return l.ZoomBox
+		}
+		return box{}
+	}
+	switch p {
+	case PaneMain, PaneAI:
+		return l.Main
+	case PaneFiles:
+		return l.Files
+	case PaneHistory:
+		return l.History
+	case PaneBuild:
+		return l.Build
+	case PaneTerminal:
+		return l.Terminal
+	}
+	return box{}
+}
+
+// paneLeft is the screen column of the pane's left border.
+func (l layout) paneLeft(p Pane) int {
+	if l.Zoomed {
+		return 0
+	}
+	switch p {
+	case PaneFiles, PaneHistory:
+		return l.Main.W + 1
+	case PaneTerminal:
+		return l.Build.W + 1
+	}
+	return 0
+}
+
+// paneTop is the screen row of the pane's top border.
+func (l layout) paneTop(p Pane) int {
+	if l.Zoomed {
+		return 0
+	}
+	switch p {
+	case PaneBuild, PaneTerminal:
+		return l.Main.H + 1
+	}
+	return 0
+}
+
+// bodyTop is the first content row of a pane, after its border and title.
+func (l layout) bodyTop(p Pane) int {
+	if l.Zoomed {
+		return 2
+	}
+	switch p {
+	case PaneFiles:
+		return l.FilesBodyTop()
+	case PaneHistory:
+		return l.HistoryBodyTop()
+	case PaneBuild:
+		return l.BuildBodyTop()
+	case PaneTerminal:
+		return l.TerminalBodyTop()
+	}
+	return l.MainBodyTop()
+}
+
 // MainSplit divides the main box into the file preview and the AI panel. The
 // two halves differ by at most one cell because of the gap between them, and
-// the AI panel takes the extra cell when the main box is even.
+// the AI panel takes the extra cell when the main box is even. While zoomed,
+// the focused half takes the whole box.
 func (l layout) MainSplit() (previewW, aiW int) {
+	if l.Zoomed {
+		if l.Zoom == PaneAI {
+			return 0, l.ZoomBox.W
+		}
+		return l.ZoomBox.W, 0
+	}
 	aiW = l.Main.W / 2
 	previewW = l.Main.W - 1 - aiW
 	return previewW, aiW
@@ -105,6 +211,12 @@ func (l layout) TerminalBodyTop() int { return l.Main.H + 1 + 2 }
 // paneAt maps a screen cell to the pane that owns it. Gaps and the status bar
 // return false.
 func paneAt(l layout, x, y int, aiOpen bool) (Pane, bool) {
+	if l.Zoomed {
+		if x >= 0 && x < l.ZoomBox.W && y >= 0 && y < l.ZoomBox.H {
+			return l.Zoom, true
+		}
+		return 0, false
+	}
 	previewW := l.Main.W
 	if aiOpen {
 		previewW, _ = l.MainSplit()

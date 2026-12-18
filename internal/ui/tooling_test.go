@@ -54,6 +54,25 @@ func TestPaneNumbersTypeInsteadOfJumpingWhileEditing(t *testing.T) {
 	if m.focus != PaneMain {
 		t.Fatalf("a digit should type, not jump, while editing: focus=%d", m.focus)
 	}
+	next, _ = m.Update(keyMsg("alt+5"))
+	m = next.(Model)
+	if m.focus != PaneBuild {
+		t.Fatalf("alt+5 should jump even while editing: focus=%d", m.focus)
+	}
+}
+
+func TestAltDigitsJumpFromTerminal(t *testing.T) {
+	m, _ := previewSample(t)
+	m.width, m.height = 120, 32
+	m.focus = PaneTerminal
+	m = press(t, m, "2")
+	if m.termInput != "2" || m.focus != PaneTerminal {
+		t.Fatalf("a bare digit should type in the terminal, input=%q focus=%d", m.termInput, m.focus)
+	}
+	m = press(t, m, "alt+3")
+	if m.focus != PaneFiles {
+		t.Fatalf("alt+3 should jump to Files, focus=%d", m.focus)
+	}
 }
 
 func TestAIAgentKeepsEscapeKeys(t *testing.T) {
@@ -77,11 +96,22 @@ func TestAIAgentKeepsEscapeKeys(t *testing.T) {
 	m.focus = PaneAI
 	next, _ = m.Update(keyMsg("4"))
 	m = next.(Model)
-	if m.focus != PaneHistory {
-		t.Fatalf("4 should leave the AI panel, focus=%d", m.focus)
+	if m.focus != PaneAI {
+		t.Fatalf("a bare digit should stay in the AI panel, focus=%d", m.focus)
+	}
+	if !strings.HasSuffix(fake.written.String(), "4") {
+		t.Fatalf("4 should reach the agent, got %q", fake.written.String())
 	}
 
 	m.focus = PaneAI
+	next, _ = m.Update(keyMsg("alt+4"))
+	m = next.(Model)
+	if m.focus != PaneHistory {
+		t.Fatalf("alt+4 should leave the AI panel, focus=%d", m.focus)
+	}
+
+	m.focus = PaneAI
+	fake.written.Reset()
 	next, _ = m.Update(keyMsg("q"))
 	m = next.(Model)
 	if fake.written.String() != "q" {

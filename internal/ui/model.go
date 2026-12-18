@@ -75,6 +75,8 @@ type terminalTab struct {
 	history []string
 	histPos int
 	state   runState
+	// blockStart is the first line of the last command run in this tab.
+	blockStart int
 }
 
 // runTarget says where a running process writes its output.
@@ -91,6 +93,8 @@ type Model struct {
 	root          string
 	width, height int
 	focus         Pane
+	zoomed        bool
+	lastClick     clickStamp
 	paletteOpen   bool
 	palettePane   Pane
 	paletteCursor int
@@ -114,7 +118,7 @@ type Model struct {
 	treeReady  bool
 	treeErr    string
 	fileCursor int
-	fileScroll int
+	watch      *treeWatcher
 
 	gitSnap      git.Snapshot
 	gitReady     bool
@@ -148,13 +152,16 @@ type Model struct {
 	termIndex       int
 	termRunIndex    int
 	termLines       []string
-	termOutput      viewport.Model
+	termScroll      int
 	termFollow      bool
 	termInput       string
 	termCursor      int
 	termHistory     []string
 	termHistPos     int
 	termNote        string
+	termSel         termSelection
+	termDrag        bool
+	termBlockStart  int
 
 	aiOpen      bool
 	aiCursor    int
@@ -252,23 +259,23 @@ func NewWithState(root, version string, store *appstate.Store) Model {
 		spinner.WithStyle(lipgloss.NewStyle().Foreground(colorPalm).Background(colorPanel)),
 	)
 	m := Model{
-		root:         root,
-		version:      version,
-		focus:        PaneFiles,
-		keys:         newKeys(),
-		spinner:      sp,
-		mode:         build.ModeAuto,
-		follow:       true,
-		termTabs:     []terminalTab{{title: "shell 1", follow: true, histPos: -1}},
-		termRunIndex: -1,
-		termFollow:   true,
-		termHistPos:  -1,
-		previewFolds: map[int]bool{},
-		preview:      viewport.New(0, 0),
-		output:       viewport.New(0, 0),
-		termOutput:   viewport.New(0, 0),
-		store:        store,
-		saved:        store.Project(root),
+		root:           root,
+		version:        version,
+		focus:          PaneFiles,
+		keys:           newKeys(),
+		spinner:        sp,
+		mode:           build.ModeAuto,
+		follow:         true,
+		termTabs:       []terminalTab{{title: "shell 1", follow: true, histPos: -1, blockStart: -1}},
+		termRunIndex:   -1,
+		termFollow:     true,
+		termHistPos:    -1,
+		termBlockStart: -1,
+		previewFolds:   map[int]bool{},
+		preview:        viewport.New(0, 0),
+		output:         viewport.New(0, 0),
+		store:          store,
+		saved:          store.Project(root),
 	}
 	_ = store.Touch(root)
 	return m.restore()

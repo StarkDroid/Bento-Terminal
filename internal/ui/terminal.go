@@ -5,12 +5,77 @@ import (
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 
 	"github.com/StarkDroid/Bento-Terminal/internal/build"
 )
 
 // maxTermLines bounds the terminal scrollback.
-const maxTermLines = 2000
+const maxTermLines = 10000
+
+// termRow is one display row of the terminal buffer after wrapping: a slice of
+// the logical line it came from. start is the rune offset of text inside that
+// line, so a display cell can be mapped back for selection.
+type termRow struct {
+	line  int
+	start int
+	text  string
+}
+
+// termRows wraps every terminal line to width so long output stays readable
+// instead of being cut off at the right edge. An empty logical line still
+// occupies one display row.
+func (m Model) termRows(width int) []termRow {
+	if width < 1 {
+		width = 1
+	}
+	var rows []termRow
+	for i, line := range m.termLines {
+		runes := []rune(line)
+		if len(runes) == 0 {
+			rows = append(rows, termRow{line: i})
+			continue
+		}
+		for start := 0; start < len(runes); {
+			end, w := start, 0
+			for end < len(runes) {
+				rw := lipgloss.Width(string(runes[end]))
+				if rw < 1 {
+					rw = 1
+				}
+				if w+rw > width && end > start {
+					break
+				}
+				w += rw
+				end++
+				if w >= width {
+					break
+				}
+			}
+			rows = append(rows, termRow{line: i, start: start, text: string(runes[start:end])})
+			start = end
+		}
+	}
+	return rows
+}
+
+// termWindow is the scroll offset of the first visible display row. While
+// following it is the bottom of the buffer.
+func (m Model) termWindow(rows, height int) int {
+	maxOffset := rows - height
+	if maxOffset < 0 {
+		maxOffset = 0
+	}
+	if m.termFollow {
+		return maxOffset
+	}
+	return clamp(m.termScroll, 0, maxOffset)
+}
+
+// termBox is the terminal panel's current on-screen box, zoom aware.
+func (m Model) termBox() box {
+	return m.layout().paneBox(PaneTerminal)
+}
 
 // onTerminalKey owns every key while the terminal panel is focused, so typing
 // a command never triggers a pane shortcut.
@@ -48,6 +113,10 @@ func (m Model) onTerminalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	case tea.KeyCtrlT:
 		return m.newTerminalTab()
+	case tea.KeyCtrlZ:
+		return m.toggleZoom(), nil
+	case tea.KeyCtrlG:
+		return m.sendTermToAI()
 	case tea.KeyCtrlW:
 		return m.closeTerminalTab()
 	case tea.KeyCtrlRight, tea.KeyCtrlN:
@@ -64,6 +133,10 @@ func (m Model) onTerminalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.termHistoryStep(-1), nil
 	case tea.KeyDown:
 		return m.termHistoryStep(1), nil
+	case tea.KeyPgUp:
+		return m.scrollTerminal(-m.terminalPage()), nil
+	case tea.KeyPgDown:
+		return m.scrollTerminal(m.terminalPage()), nil
 	case tea.KeyLeft:
 		m.termCursor = clamp(m.termCursor-1, 0, len([]rune(m.termInput)))
 		return m, nil
@@ -164,15 +237,16 @@ func (m Model) saveTermTab() Model {
 		return m
 	}
 	m.termTabs[m.termIndex] = terminalTab{
-		title:   m.termTabs[m.termIndex].title,
-		lines:   append([]string(nil), m.termLines...),
-		follow:  m.termFollow,
-		scroll:  m.termOutput.YOffset,
-		input:   m.termInput,
-		cursor:  m.termCursor,
-		history: append([]string(nil), m.termHistory...),
-		histPos: m.termHistPos,
-		state:   m.termState,
+		title:      m.termTabs[m.termIndex].title,
+		lines:      append([]string(nil), m.termLines...),
+		follow:     m.termFollow,
+		scroll:     m.termScroll,
+		input:      m.termInput,
+		cursor:     m.termCursor,
+		history:    append([]string(nil), m.termHistory...),
+		histPos:    m.termHistPos,
+		state:      m.termState,
+		blockStart: m.termBlockStart,
 	}
 	return m
 }
@@ -186,18 +260,14 @@ func (m Model) loadTermTab(index int) Model {
 	m.termIndex = index
 	m.termLines = append([]string(nil), tab.lines...)
 	m.termFollow = tab.follow
+	m.termScroll = tab.scroll
 	m.termInput = tab.input
 	m.termCursor = tab.cursor
 	m.termHistory = append([]string(nil), tab.history...)
 	m.termHistPos = tab.histPos
 	m.termState = tab.state
-	m.termOutput.SetContent(strings.Join(m.termLines, "\n"))
+	m.termBlockStart = tab.blockStart
 	m = m.syncSizes()
-	if m.termFollow {
-		m.termOutput.GotoBottom()
-	} else {
-		m.termOutput.SetYOffset(tab.scroll)
-	}
 	return m
 }
 
@@ -206,6 +276,7 @@ func (m Model) switchTerminalTab(index int) Model {
 		return m
 	}
 	m.termNote = ""
+	m = m.clearTermSelection()
 	m = m.saveTermTab()
 	m = m.loadTermTab(index)
 	m.focus = PaneTerminal
@@ -268,19 +339,21 @@ func (m Model) terminalTabsFull(width int) bool {
 }
 
 func (m Model) newTerminalTab() (tea.Model, tea.Cmd) {
-	if lay := computeLayout(m.width, m.height); lay.OK {
-		capacity := m.maxTerminalTabs(lay.Terminal.W - 2)
+	if lay := m.layout(); lay.OK {
+		capacity := m.maxTerminalTabs(lay.paneBox(PaneTerminal).W - 2)
 		if len(m.termTabs) >= capacity {
 			m.termNote = fmt.Sprintf("no room · %d shell tabs max", capacity)
 			return m, nil
 		}
 	}
 	m.termNote = ""
+	m = m.clearTermSelection()
 	m = m.saveTermTab()
 	m.termTabs = append(m.termTabs, terminalTab{
-		title:   fmt.Sprintf("shell %d", len(m.termTabs)+1),
-		follow:  true,
-		histPos: -1,
+		title:      fmt.Sprintf("shell %d", len(m.termTabs)+1),
+		follow:     true,
+		histPos:    -1,
+		blockStart: -1,
 	})
 	m.termIndex = len(m.termTabs) - 1
 	m.termLines = nil
@@ -290,8 +363,8 @@ func (m Model) newTerminalTab() (tea.Model, tea.Cmd) {
 	m.termHistPos = -1
 	m.termState = stateIdle
 	m.termFollow = true
-	m.termOutput.SetContent("")
-	m.termOutput.GotoTop()
+	m.termScroll = 0
+	m.termBlockStart = -1
 	m.focus = PaneTerminal
 	return m, nil
 }
@@ -317,17 +390,18 @@ func (m Model) closeTerminalTab() (tea.Model, tea.Cmd) {
 		m.termRunIndex--
 	}
 	if len(remaining) == 0 {
-		m.termTabs = []terminalTab{{title: "shell 1", follow: true, histPos: -1}}
+		m.termTabs = []terminalTab{{title: "shell 1", follow: true, histPos: -1, blockStart: -1}}
 		m.termIndex = 0
 		m.termLines = nil
 		m.termFollow = true
+		m.termScroll = 0
 		m.termInput = ""
 		m.termCursor = 0
 		m.termHistory = nil
 		m.termHistPos = -1
 		m.termState = stateIdle
-		m.termOutput.SetContent("")
-		m.termOutput.GotoTop()
+		m.termBlockStart = -1
+		m = m.clearTermSelection()
 		m.focus = PaneTerminal
 		return m, nil
 	}
@@ -338,6 +412,7 @@ func (m Model) closeTerminalTab() (tea.Model, tea.Cmd) {
 	if index >= len(remaining) {
 		index = len(remaining) - 1
 	}
+	m = m.clearTermSelection()
 	m = m.loadTermTab(index)
 	m.focus = PaneTerminal
 	return m, nil
@@ -370,12 +445,72 @@ func (m Model) runTerminal() (tea.Model, tea.Cmd) {
 	m.termRunIndex = m.termIndex
 	m.termState = stateRunning
 	m.termFollow = true
+	if isClearCommand(script) {
+		m = m.clearTerminal()
+	}
+	m.termBlockStart = len(m.termLines)
 	m.termLines = append(m.termLines, sanitizeLine("$ "+script))
-	m = m.syncTermOutput()
 	return m, tea.Batch(startCmd(id, m.root, build.ShellCommand(script)), m.spinner.Tick)
 }
 
+// isClearCommand reports whether a typed command only clears the screen.
+func isClearCommand(script string) bool {
+	switch strings.TrimSpace(script) {
+	case "clear", "cls":
+		return true
+	}
+	return false
+}
+
+// clearsScreen reports whether process output asks the terminal to erase the
+// screen, as clear(1) and full-screen tools do.
+func clearsScreen(raw string) bool {
+	return strings.Contains(raw, "\x1b[2J") || strings.Contains(raw, "\x1b[3J")
+}
+
+// clearTail drops everything up to and including the last clear-screen
+// sequence, so text written after a clear is kept.
+func clearTail(raw string) string {
+	end := -1
+	for _, seq := range []string{"\x1b[2J", "\x1b[3J"} {
+		if i := strings.LastIndex(raw, seq); i >= 0 && i+len(seq) > end {
+			end = i + len(seq)
+		}
+	}
+	if end < 0 {
+		return raw
+	}
+	return raw[end:]
+}
+
+// clearTerminal wipes the buffer of the running terminal target and resets
+// its scroll position.
+func (m Model) clearTerminal() Model {
+	m = m.clearTermSelection()
+	if m.termRunIndex >= 0 && m.termRunIndex != m.termIndex && m.termRunIndex < len(m.termTabs) {
+		tab := m.termTabs[m.termRunIndex]
+		tab.lines = nil
+		tab.follow = true
+		tab.scroll = 0
+		tab.blockStart = -1
+		m.termTabs[m.termRunIndex] = tab
+		return m
+	}
+	m.termLines = nil
+	m.termFollow = true
+	m.termScroll = 0
+	m.termBlockStart = -1
+	return m
+}
+
 func (m Model) appendTerm(line string) Model {
+	if clearsScreen(line) {
+		m = m.clearTerminal()
+		line = clearTail(line)
+		if line == "" {
+			return m
+		}
+	}
 	clean := sanitizeLine(line)
 	if line != "" && clean == "" {
 		// The command wrote nothing but control sequences, as "clear" does.
@@ -392,36 +527,26 @@ func (m Model) appendTerm(line string) Model {
 	}
 	m.termLines = append(m.termLines, clean)
 	if len(m.termLines) > maxTermLines {
-		m.termLines = m.termLines[len(m.termLines)-maxTermLines:]
-	}
-	return m.syncTermOutput()
-}
-
-// syncTermOutput sizes the terminal viewport, then keeps it pinned to the end
-// while following.
-func (m Model) syncTermOutput() Model {
-	m = m.syncSizes()
-	m.termOutput.SetContent(strings.Join(m.termLines, "\n"))
-	if m.termFollow {
-		m.termOutput.GotoBottom()
+		drop := len(m.termLines) - maxTermLines
+		m.termLines = m.termLines[drop:]
+		if !m.termFollow {
+			m.termScroll = max(0, m.termScroll-drop)
+		}
 	}
 	return m
 }
 
 func (m Model) scrollTerminal(delta int) Model {
-	m = m.syncSizes()
-	if delta > 0 {
-		m.termOutput.ScrollDown(delta)
-	} else {
-		m.termOutput.ScrollUp(-delta)
-	}
-	m.termFollow = m.termOutput.AtBottom()
+	page := m.terminalPage()
+	rows := len(m.termRows(m.termBox().W - 2))
+	maxOffset := max(0, rows-page)
+	m.termScroll = clamp(m.termWindow(rows, page)+delta, 0, maxOffset)
+	m.termFollow = m.termScroll >= maxOffset
 	return m
 }
 
 func (m Model) terminalPage() int {
-	lay := computeLayout(m.width, m.height)
-	h := lay.Terminal.H - 5
+	h := m.termBox().H - 5
 	if h < 1 {
 		return 1
 	}

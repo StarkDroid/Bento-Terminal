@@ -77,6 +77,7 @@ func (m Model) openRecentSelection() (tea.Model, tea.Cmd) {
 	}
 	m = m.stopRun()
 	m = m.closeAISession()
+	m = m.closeWatch()
 	m.SaveState()
 	next := NewWithState(p.Path, m.version, m.store)
 	next.width = m.width

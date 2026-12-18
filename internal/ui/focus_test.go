@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"strings"
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -125,6 +126,10 @@ func keyMsg(s string) tea.KeyMsg {
 		return tea.KeyMsg{Type: tea.KeyCtrlP}
 	case "ctrl+f":
 		return tea.KeyMsg{Type: tea.KeyCtrlF}
+	case "ctrl+z":
+		return tea.KeyMsg{Type: tea.KeyCtrlZ}
+	case "ctrl+g":
+		return tea.KeyMsg{Type: tea.KeyCtrlG}
 	case "pgup":
 		return tea.KeyMsg{Type: tea.KeyPgUp}
 	case "pgdown":
@@ -136,6 +141,9 @@ func keyMsg(s string) tea.KeyMsg {
 	case "ctrl+\\":
 		return tea.KeyMsg{Type: tea.KeyCtrlBackslash}
 	default:
+		if rest, ok := strings.CutPrefix(s, "alt+"); ok && rest != "" {
+			return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(rest), Alt: true}
+		}
 		return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)}
 	}
 }

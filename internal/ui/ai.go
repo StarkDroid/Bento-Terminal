@@ -45,6 +45,7 @@ type aiSession interface {
 	Write(p []byte) error
 	Resize(width, height int) error
 	Screen() vt10x.Terminal
+	BracketedPaste() bool
 	Close()
 }
 
@@ -112,8 +113,7 @@ func (m Model) moveAI(delta int) Model {
 }
 
 func (m Model) aiPage() int {
-	lay := computeLayout(m.width, m.height)
-	h := lay.Main.H - 4
+	h := m.layout().paneBox(PaneAI).H - 4
 	if h < 1 {
 		return 1
 	}
@@ -122,13 +122,20 @@ func (m Model) aiPage() int {
 
 // aiSessionSize is the emulator size for the agent panel, in cells.
 func (m Model) aiSessionSize() (int, int) {
-	lay := computeLayout(m.width, m.height)
+	lay := m.layout()
 	if !lay.OK {
 		return 80, 24
 	}
-	_, aiW := lay.MainSplit()
-	w := aiW - 2
-	h := lay.Main.H - 3
+	var w, h int
+	if lay.Zoomed {
+		if lay.Zoom != PaneAI {
+			return max(1, m.aiCols), max(1, m.aiScreenH)
+		}
+		w, h = lay.ZoomBox.W-2, lay.ZoomBox.H-3
+	} else {
+		_, aiW := lay.MainSplit()
+		w, h = aiW-2, lay.Main.H-3
+	}
 	if w < 1 {
 		w = 1
 	}
@@ -252,7 +259,7 @@ func (m Model) aiWheel(delta, x, y int) (tea.Model, tea.Cmd) {
 	if m.aiSession == nil || delta == 0 {
 		return m, nil
 	}
-	lay := computeLayout(m.width, m.height)
+	lay := m.layout()
 	if !lay.OK {
 		return m, nil
 	}

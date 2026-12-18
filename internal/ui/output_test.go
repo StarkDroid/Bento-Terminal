@@ -38,8 +38,10 @@ func TestTerminalOutputCannotClearTheScreen(t *testing.T) {
 	if strings.ContainsRune(joined, 0x1b) {
 		t.Fatalf("terminal kept an escape sequence: %q", joined)
 	}
-	if !strings.Contains(joined, "beforeafter") {
-		t.Fatalf("terminal lost the text around the escapes: %q", joined)
+	// The erase sequences clear the buffer, and text written after them is
+	// kept.
+	if len(m.termLines) == 0 || m.termLines[len(m.termLines)-1] != "after" {
+		t.Fatalf("terminal should keep only the text after the clear: %#v", m.termLines)
 	}
 	view := m.View()
 	for _, seq := range []string{"\x1b[2J", "\x1b[3J"} {
