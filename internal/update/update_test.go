@@ -109,6 +109,7 @@ func TestForExecutable(t *testing.T) {
 	}{
 		{"/opt/homebrew/Cellar/bento/0.8.1/bin/bento", "Homebrew", "brew upgrade"},
 		{`C:\Users\a\scoop\apps\bento\current\bento.exe`, "Scoop", "scoop update"},
+		{`C:\Users\a\AppData\Local\Microsoft\WinGet\Packages\StarkDroid.Bento_Microsoft.Winget.Source_8wekyb3d8bbwe\bento.exe`, "WinGet", "winget upgrade"},
 		{`C:\ProgramData\chocolatey\lib\bento-terminal\tools\bento.exe`, "Chocolatey", "choco upgrade"},
 		{"/home/a/.npm/_npx/x/node_modules/bento-terminal/vendor/bento", "npm", "npm install -g"},
 	}
