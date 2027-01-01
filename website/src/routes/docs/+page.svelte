@@ -146,22 +146,21 @@
 				<pre>npx bento-terminal                 # npm, no global install
 npm install -g bento-terminal      # npm, global
 brew install StarkDroid/tap/bento  # macOS and Linux
+winget install StarkDroid.Bento    # Windows, WinGet
 scoop bucket add starkdroid https://github.com/StarkDroid/scoop-bucket
-scoop install bento                # Windows
-choco install bento-terminal       # Windows
+scoop install bento                # Windows, Scoop
+choco install bento-terminal       # Windows, Chocolatey
 go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest</pre>
 				<p class="muted">
 					Linux releases also attach <code>.deb</code> and <code>.rpm</code>
-					packages. npm is live. WinGet is not on the 0.10.0 release yet; it has an
-					open 0.7.0 PR. Chocolatey is live on 0.7.0; the 0.9.0 package is in
-					moderation and 0.10.0 has not been submitted yet. On Windows, Scoop is the
-					quickest package-manager route; Chocolatey is on 0.7.0 until it clears.
+					packages. On Windows, WinGet installs <code>StarkDroid.Bento</code>; Scoop and
+					Chocolatey work the same way.
 				</p>
 
 				<h3>Direct download</h3>
 				<p>
-					If you would rather not use a package manager, the installers download the same
-					release binary. macOS and Linux: the installer puts the binary in
+					If you would rather not use a package manager, the installers are the alternative and
+					download the same release binary. macOS and Linux: the installer puts the binary in
 					<code>~/.local/bin</code>. Add <code>--with-zsh</code> to put that folder on PATH.
 				</p>
 				<CopyCommand command={install} event="copy-install-sh" />
@@ -209,6 +208,7 @@ go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest</pre>
 				</p>
 				<pre>brew upgrade bento                              # macOS, Homebrew on Linux
 scoop update bento                              # Windows, Scoop
+winget upgrade StarkDroid.Bento                 # Windows, WinGet
 choco upgrade bento-terminal                    # Windows, Chocolatey
 npm install -g bento-terminal@latest            # npm
 go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest
@@ -222,6 +222,7 @@ go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest
 				<pre>brew uninstall bento                            # macOS, Homebrew on Linux
 brew untap StarkDroid/tap                       # optional, if the tap is unused
 scoop uninstall bento                           # Windows, Scoop
+winget uninstall StarkDroid.Bento               # Windows, WinGet
 choco uninstall bento-terminal                  # Windows, Chocolatey
 npm uninstall -g bento-terminal                 # npm
 rm "$(go env GOPATH)/bin/bento"                 # Go, macOS and Linux</pre>

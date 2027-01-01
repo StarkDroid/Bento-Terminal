@@ -193,6 +193,8 @@ func ForExecutable(exe string) Method {
 		return Method{Name: "Homebrew", Command: "brew update && brew upgrade StarkDroid/tap/bento"}
 	case strings.Contains(joined, "/scoop/apps/bento/") || (strings.Contains(joined, "scoop") && strings.Contains(joined, "bento")):
 		return Method{Name: "Scoop", Command: "scoop update && scoop update bento"}
+	case strings.Contains(joined, "winget"):
+		return Method{Name: "WinGet", Command: "winget upgrade StarkDroid.Bento --accept-source-agreements --accept-package-agreements"}
 	case strings.Contains(joined, "chocolatey"):
 		return Method{Name: "Chocolatey", Command: "choco upgrade bento-terminal -y"}
 	case strings.Contains(joined, "node_modules") && strings.Contains(joined, "bento-terminal"):

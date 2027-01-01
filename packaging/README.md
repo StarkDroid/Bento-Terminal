@@ -139,16 +139,16 @@ repository secret `SCOOP_TOKEN` is set.
 The manifests are under `packaging/winget` after rendering. They use the
 portable installer type, so WinGet places `bento` on PATH without an installer.
 
-Submit them with [`wingetcreate`](https://github.com/microsoft/winget-create):
+The package is published on `microsoft/winget-pkgs` as `StarkDroid.Bento`. Submit
+later versions with [`wingetcreate`](https://github.com/microsoft/winget-create):
 
 ```sh
 wingetcreate submit \
-  /tmp/bento-packages/winget/manifests/s/StarkDroid/Bento/0.7.0 \
+  /tmp/bento-packages/winget/manifests/s/StarkDroid/Bento/0.12.0 \
   --token "$GITHUB_TOKEN"
 ```
 
-That opens a pull request against `microsoft/winget-pkgs`. The first submission
-is manual; later versions can be submitted by the same command.
+That opens a pull request against `microsoft/winget-pkgs`.
 
 ## Chocolatey
 

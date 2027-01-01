@@ -5,8 +5,7 @@
 	import { trackEvent } from '$lib/analytics';
 
 	const installBrew = 'brew install StarkDroid/tap/bento';
-	const installScoop =
-		'scoop bucket add starkdroid https://github.com/StarkDroid/scoop-bucket\nscoop install bento';
+	const installWinget = 'winget install StarkDroid.Bento';
 	const installGo =
 		'go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest';
 
@@ -31,9 +30,9 @@
 			id: 'windows',
 			label: 'Windows',
 			prompt: 'PS>',
-			command: installScoop,
+			command: installWinget,
 			event: 'copy-hero-windows',
-			note: 'Windows · Scoop'
+			note: 'Windows · WinGet'
 		},
 		{
 			id: 'npm',

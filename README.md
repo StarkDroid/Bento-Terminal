@@ -9,6 +9,7 @@ Bento terminal is a full-screen workspace for one project, in the terminal: prev
 [![npm](https://img.shields.io/badge/npm-bento--terminal-CB3837?style=flat-square&logo=npm&logoColor=white)](https://www.npmjs.com/package/bento-terminal)
 [![Homebrew](https://img.shields.io/badge/homebrew-StarkDroid%2Ftap%2Fbento-FBB040?style=flat-square&logo=homebrew&logoColor=white)](https://github.com/StarkDroid/homebrew-tap)
 [![Scoop](https://img.shields.io/badge/scoop-bento-2B2B2B?style=flat-square)](https://github.com/StarkDroid/scoop-bucket)
+[![WinGet](https://img.shields.io/badge/winget-StarkDroid.Bento-0078D4?style=flat-square)](https://github.com/microsoft/winget-pkgs/tree/master/manifests/s/StarkDroid/Bento)
 [![Linux packages](https://img.shields.io/badge/packages-deb%20%7C%20rpm-5FB3C4?style=flat-square)](https://github.com/StarkDroid/Bento-Terminal/releases/latest)
 [![Go version](https://img.shields.io/github/go-mod/go-version/StarkDroid/Bento-Terminal?style=flat-square)](go.mod)
 [![Go Reference](https://pkg.go.dev/badge/github.com/StarkDroid/Bento-Terminal.svg)](https://pkg.go.dev/github.com/StarkDroid/Bento-Terminal)
@@ -23,30 +24,25 @@ Bento terminal is a full-screen workspace for one project, in the terminal: prev
 ## Install
 
 Bento ships as a native binary for macOS, Linux, and Windows. Every route below
-installs the same release binary. ❌ means the route is not on the 0.10.0 release
-yet.
+installs the same release binary.
 
 | Source | Install |
 | --- | --- |
 | npm / npx | `npx bento-terminal` or `npm install -g bento-terminal` |
 | Homebrew | `brew install StarkDroid/tap/bento` |
 | Scoop | `scoop bucket add starkdroid https://github.com/StarkDroid/scoop-bucket` then `scoop install bento` |
-| ❌ WinGet | `winget install StarkDroid.Bento` |
+| WinGet | `winget install StarkDroid.Bento` |
 | Chocolatey | `choco install bento-terminal` |
 | Go | `go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest` |
 | Linux packages | `.deb` or `.rpm` from [releases](https://github.com/StarkDroid/Bento-Terminal/releases/latest) |
-
-WinGet is not on the 0.10.0 release yet; it has an open 0.7.0 PR. Chocolatey is
-live on 0.7.0; the 0.9.0 package is in moderation and 0.10.0 has not been
-submitted yet. Until then, use npm, Homebrew, Scoop, Chocolatey, Go, or a
-release binary.
 
 Then run `bento` inside any project. With no argument it uses the current
 directory; `bento <dir>` opens another one.
 
 ### Direct download
 
-If you prefer the install scripts:
+If you would rather not use a package manager, the install scripts are the
+alternative:
 
 macOS and Linux:
 
@@ -67,8 +63,8 @@ The Unix installer puts the binary in `~/.local/bin`; `--with-zsh` also adds tha
 Bento checks the public GitHub releases API on startup. If a newer release
 exists, it shows an update prompt. Choose **Later** to keep a `u` badge in the
 status bar; press `u` to run the update command for your install method
-(Homebrew, Scoop, Chocolatey, npm, Go, or the installer). The About overlay
-(`,`) shows the current version and the update command. When the command
+(Homebrew, Scoop, WinGet, Chocolatey, npm, Go, or the installer). The About
+overlay (`,`) shows the current version and the update command. When the command
 finishes, Bento checks the version on disk and asks before restarting itself.
 If the binary still reports the old version, the terminal shows the command to
 run by hand. Set `BENTO_NO_UPDATE_CHECK=1` to skip the check.
@@ -78,6 +74,7 @@ Or update with the package manager you installed with:
 ```sh
 brew upgrade bento                              # macOS, Homebrew on Linux
 scoop update bento                              # Windows, Scoop
+winget upgrade StarkDroid.Bento                 # Windows, WinGet
 choco upgrade bento-terminal                    # Windows, Chocolatey
 npm install -g bento-terminal@latest            # npm
 go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest
@@ -88,10 +85,11 @@ go install github.com/StarkDroid/Bento-Terminal/cmd/bento@latest
 Use the package manager that installed Bento:
 
 ```sh
-brew uninstall bento          # macOS, Homebrew on Linux
-scoop uninstall bento         # Windows, Scoop
-choco uninstall bento-terminal
-npm uninstall -g bento-terminal
+brew uninstall bento              # macOS, Homebrew on Linux
+scoop uninstall bento             # Windows, Scoop
+winget uninstall StarkDroid.Bento # Windows, WinGet
+choco uninstall bento-terminal    # Windows, Chocolatey
+npm uninstall -g bento-terminal   # npm
 ```
 
 For the other routes, remove the binary:
